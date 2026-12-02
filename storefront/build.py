@@ -112,17 +112,24 @@ class Store:
             list(pool.map(_write_html,self._pending,chunksize=64))
         self._pending.clear()
     def link(self,path,text,cl='textlink'):return f'<a class="{cl}" href="{esc(self.url(path))}">{esc(text)}</a>'
+    def shop_buy(self,url,label='Buy Now',css='btn btn-buy'):
+        if self.target=='urban':
+            return '<a class="'+css+'" href="'+esc(url)+'">'+esc(label)+'</a>'
+        return buy(url,label if label!='Buy Now' else 'Buy on Spreadshirt',css)
     def render_page(self,path,title,desc,content,structured=None,canonical=None,index=True,img=None):
         canonical=canonical or self.host+path
         if index and canonical==self.host+path:self.urls.append(canonical)
         kind=self.target
-        word=('<span class="mark">UC</span><span>Urban Clothes<br><small>Market</small></span>' if kind=='urban' else '<span class="mark">JC</span><span>Jason TV<br><small>Marketplace</small></span>')
-        nav=''.join(self.link(h,t,'') for h,t in ([('/merch/','Merchandise'),('/books/','Books'),('/watch/','Watch')] if kind=='urban' else [('/books/','Books'),('/merch/','Merchandise'),('/watch/','Watch')]))
+        promo='<div class="sp-promo"><div class="frame">30-Day Return Guarantee · Custom Printed On Demand · Worldwide Tracked Shipping</div></div>' if kind=='urban' else ''
+        word=('<span class="sp-brand">URBAN CLOTHES MARKET</span>' if kind=='urban' else '<span class="mark">JC</span><span>Jason TV<br><small>Marketplace</small></span>')
+        nav_items=[('/merch/','All Products'),('/merch/men/','Men'),('/merch/women/','Women'),('/merch/kids/','Kids & Babies'),('/merch/hoodies/','Hoodies'),('/merch/tees/','T-Shirts'),('/merch/hats/','Accessories'),('/merch/stickers/','Stickers'),('/books/','Books')] if kind=='urban' else [('/books/','Books'),('/merch/','Merchandise'),('/watch/','Watch')]
+        nav=''.join(self.link(h,t,'') for h,t in nav_items)
+        foot_sub='Custom Apparel, Accessories, Books &amp; Media · 30-Day Return Guarantee.' if kind=='urban' else 'Merchandise orders through Spreadshirt. Book orders through Amazon.'
         ld='' if not structured else '<script type="application/ld+json">'+compact(structured).replace('<','\\u003c')+'</script>'
         robots='noindex,follow' if self.preview or not index else 'index,follow,max-image-preview:large'
         ga=self.metadata.get('ga')
         tracking=(''.join(self.metadata.get('verify',[])) + ('<script async src="https://www.googletagmanager.com/gtag/js?id='+ga+'"></script><script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag("js",new Date());gtag("config","'+ga+'");</script>' if ga else '')) if not self.preview else ''
-        return f'''<!doctype html><html lang="en"><head><meta charset="utf-8"><base href="{self.base(path)}"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{esc(title)} | {esc(self.name)}</title><meta name="description" content="{esc(first_sentence(desc,175))}"><meta name="robots" content="{robots}"><link rel="canonical" href="{esc(canonical)}"><meta property="og:type" content="website"><meta property="og:title" content="{esc(title)}"><meta property="og:description" content="{esc(first_sentence(desc))}"><meta property="og:url" content="{esc(canonical)}">{('<meta property="og:image" content="'+esc(img)+'">') if img else ''}<link rel="stylesheet" href="{self.url('/assets/shop.css')}"><script defer src="{self.url('/assets/shop.js')}"></script>{ld}{tracking}</head><body class="{kind}"><a class="skip" href="{self.url(path)}#main">Skip to content</a><header class="top"><div class="frame nav"><a class="wordmark" href="{self.url('/')}" aria-label="{esc(self.name)} home">{word}</a><nav class="navlinks" aria-label="Primary">{nav}{self.link('/search/','Search','searchlink')}</nav></div></header><main id="main" class="frame">{content}</main><footer class="foot"><div class="frame"><p><strong>{esc(self.name)}</strong><br>Merchandise orders through Spreadshirt. Book orders through Amazon.</p><div class="lowernav">{self.link('/merch/','Browse merchandise')}{self.link('/books/','Browse books')}{self.link('/watch/','Videos and Shorts')}{self.link('/orders/','Order help')}{self.link('/privacy/','Privacy')}</div></div></footer></body></html>'''
+        return f'''<!doctype html><html lang="en"><head><meta charset="utf-8"><base href="{self.base(path)}"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{esc(title)} | {esc(self.name)}</title><meta name="description" content="{esc(first_sentence(desc,175))}"><meta name="robots" content="{robots}"><link rel="canonical" href="{esc(canonical)}"><meta property="og:type" content="website"><meta property="og:title" content="{esc(title)}"><meta property="og:description" content="{esc(first_sentence(desc))}"><meta property="og:url" content="{esc(canonical)}">{('<meta property="og:image" content="'+esc(img)+'">') if img else ''}<link rel="stylesheet" href="{self.url('/assets/shop.css')}"><script defer src="{self.url('/assets/shop.js')}"></script>{ld}{tracking}</head><body class="{kind}"><a class="skip" href="{self.url(path)}#main">Skip to content</a>{promo}<header class="top"><div class="frame nav"><a class="wordmark" href="{self.url('/')}" aria-label="{esc(self.name)} home">{word}</a><nav class="navlinks" aria-label="Primary">{nav}{self.link('/search/','Search','searchlink')}</nav></div></header><main id="main" class="frame">{content}</main><footer class="foot"><div class="frame"><p><strong>{esc(self.name)}</strong><br>{foot_sub}</p><div class="lowernav">{self.link('/merch/','Browse merchandise')}{self.link('/books/','Browse books')}{self.link('/watch/','Videos and Shorts')}{self.link('/orders/','Order help')}{self.link('/privacy/','Privacy')}</div></div></footer></body></html>'''
     def page(self,path,title,desc,content,structured=None,canonical=None,index=True,img=None):
         body=self.render_page(path,title,desc,content,structured,canonical,index,img)
         self.queue_page(path,body);self.counts['pages']+=1
@@ -134,12 +141,15 @@ class Store:
         v=override or g['items'][0];url='/merch/design/'+g['slug']+'/'
         n_styles=len(g['items'])
         style_lbl='1 style →' if n_styles==1 else f'All {n_styles} styles →'
+        ext='' if self.target=='urban' else ' target="_blank" rel="noopener"'
+        buy_lbl='Buy Now' if self.target=='urban' else 'Buy on Spreadshirt'
         # Direct Spreadshirt product checkout links on image, title, and primary button.
         image=picture(optimized(g['image'],560,700),g['design']+' on '+g['items'][0]['type'],early=early,low=low) if g['image'] else '<span class="unpictured">'+esc(g['design'])+'</span>'
         if override and override['sku']!=g['primary'] and not override.get('image'):
-            return '<article class="card stylecard"><div class="tag">'+esc(_DEPT_LABELS.get(dept(override['type']),override['type']))+'</div><h3><a href="'+esc(override['url'])+'" target="_blank" rel="noopener">'+esc(g['design'])+'</a></h3><p>'+esc(override['type'])+'</p><p class="card-amount">$'+esc(override['price'])+' USD</p><div class="card-actions">'+buy(override['url'],'Buy on Spreadshirt','btn btn-buy')+self.link(url,style_lbl,'morestyles')+'</div></article>'
+            return '<article class="card stylecard"><div class="tag">'+esc(_DEPT_LABELS.get(dept(override['type']),override['type']))+'</div><h3><a href="'+esc(override['url'])+'"'+ext+'>'+esc(g['design'])+'</a></h3><p>'+esc(override['type'])+'</p><p class="card-amount">$'+esc(override['price'])+' USD</p><div class="card-actions">'+self.shop_buy(override['url'],buy_lbl,'btn btn-buy')+self.link(url,style_lbl,'morestyles')+'</div></article>'
         if override and override.get('image'):image=picture(optimized(override['image'],560,700),g['design']+' on '+override['type'],early=early,low=low)
-        return '<article class="card"><a class="picture" href="'+esc(v['url'])+'" target="_blank" rel="noopener" aria-label="Shop '+esc(g['design']+' '+v['type'])+' on Spreadshirt">'+image+'</a><div class="tag">'+esc(v['type'])+'</div><h3><a href="'+esc(v['url'])+'" target="_blank" rel="noopener">'+esc(g['design'])+'</a></h3><p class="card-amount">$'+esc(v['price'])+' USD</p><div class="card-actions">'+buy(v['url'],'Buy on Spreadshirt','btn btn-buy')+self.link(url,style_lbl,'morestyles')+'</div></article>'
+        aria='Shop '+esc(g['design']+' '+v['type'])+('' if self.target=='urban' else ' on Spreadshirt')
+        return '<article class="card"><a class="picture" href="'+esc(v['url'])+'"'+ext+' aria-label="'+aria+'">'+image+'</a><div class="tag">'+esc(v['type'])+'</div><h3><a href="'+esc(v['url'])+'"'+ext+'>'+esc(g['design'])+'</a></h3><p class="card-amount">$'+esc(v['price'])+' USD</p><div class="card-actions">'+self.shop_buy(v['url'],buy_lbl,'btn btn-buy')+self.link(url,style_lbl,'morestyles')+'</div></article>'
     def bookcard(self,b):
         u='/books/'+b['slug']+'/';im=picture(b['image'],b['title']+' book cover')
         return '<article class="card bookcard"><a class="picture bookpic" href="'+esc(amz(b['asin']))+'" target="_blank" rel="noopener" aria-label="View '+esc(b['title'])+' on Amazon">'+im+'</a><div class="tag">'+esc(b['formats'][0]['format'])+'</div><h3>'+self.link(u,b['title'],'')+'</h3>'+buy(amz(b['asin']),'View on Amazon','shoplink')+'</article>'
@@ -201,8 +211,9 @@ class Store:
         return len(items)
     def catalog_browser_html(self,default_dept='',placeholder=None,show_quick_chips=False):
         n_skus=len(self.skus);n_des=len(self.designs)
-        ph=placeholder or f'Search all {n_skus:,} verified products (e.g. hoodie, mug, griffin, cane corso, cap, toddler)…'
-        opts=['<option value="">All Spreadshop categories ('+f'{n_skus:,}'+')</option>']
+        is_u=(self.target=='urban')
+        ph=placeholder or (f'Search {n_skus:,} products (hoodie, t-shirt, mug, cap, dragon, cat…)' if is_u else f'Search all {n_skus:,} verified products (e.g. hoodie, mug, griffin, cane corso, cap, toddler)…')
+        opts=[('<option value="">All Categories (' if is_u else '<option value="">All Spreadshop categories (')+f'{n_skus:,}'+')</option>']
         opts.append('<optgroup label="Shop by Department">')
         for k,label,_ in AUDIENCES:opts.append(f'<option value="{esc(k)}"'+(' selected' if default_dept==k else '')+f'>{esc(label)}</option>')
         opts.append('</optgroup><optgroup label="Shop by Product Category">')
@@ -280,18 +291,19 @@ class Store:
                 +''.join(f'<button type="button" class="chip" data-quick-ptype="{esc(pv)}">{esc(lbl)}</button>' for lbl,pv in pick_chips)
                 +'</div></div>'
             )
+        status_line=f'<p class="muted" data-catalog-status>Showing featured picks from {n_skus:,} custom products across {n_des} original designs.</p>' if is_u else f'<p class="muted" data-catalog-status>Search across all {n_skus:,} verified Spreadshirt products across {n_des} designs — every item links directly to its exact Spreadshirt product checkout page.</p>'
         return (
             f'<section class="catalog-finder" data-catalog-finder data-index="{esc(self.url("/assets/products-index.json"))}" data-design-base="{esc(self.url("/merch/design/"))}" data-item-base="{esc(self.url("/merch/item/"))}" data-default-dept="{esc(default_dept)}">'
             f'<form class="searchform catalog-controls" role="search">'
-            f'<input type="search" name="q" aria-label="Search all verified Spreadshirt products" placeholder="{esc(ph)}">'
-            f'<select name="dept" aria-label="Filter by Spreadshop category">{"".join(opts)}</select>'
+            f'<input type="search" name="q" aria-label="{"Search products" if is_u else "Search all verified Spreadshirt products"}" placeholder="{esc(ph)}">'
+            f'<select name="dept" aria-label="{"Filter by category" if is_u else "Filter by Spreadshop category"}">{"".join(opts)}</select>'
             f'<select name="ptype" aria-label="Filter by specific garment or product style">{ptype_opts}</select>'
             f'<select name="sort" aria-label="Sort products"><option value="rel">Featured</option><option value="pa">Price: Low to High</option><option value="pd">Price: High to Low</option><option value="az">Design A–Z</option></select>'
             f'<button class="btn" type="submit">Search</button>'
             f'<button class="pill reset-btn" type="button" data-catalog-reset hidden>Reset filters ✕</button>'
             f'</form>'
             f'{quick_html}'
-            f'<p class="muted" data-catalog-status>Search across all {n_skus:,} verified Spreadshirt products across {n_des} designs — every item links directly to its exact Spreadshirt product checkout page.</p>'
+            f'{status_line}'
             f'<div class="cards collection-grid" data-catalog-results hidden></div>'
             f'<div class="actions" style="margin-top:20px"><button class="btn" type="button" data-catalog-more hidden>Show more matching products</button></div>'
             f'</section>'
@@ -378,13 +390,12 @@ class Store:
             self.page('/',title,f'Explore Jason Coleman books, originals on Amazon, official Urban Clothes Market Spreadshirt merchandise, and Jason TV videos.','<section class="hero"><div class="hero-copy">'+hero+'</div><div class="hero-art">'+art+'</div></section>'+''.join(sections)+videos+self.guide(),meta_obj('WebSite',name=self.name,url=self.host+'/'),img=b['image'])
             return
 
-        # Urban Clothes Market: Hero-Free Extensive Spreadshop-First Storefront
-        title=f'Shop {len(self.skus):,} verified Spreadshirt products across {len(self.designs)} designs'
+        # Urban Clothes Market: Clean Spreadshop-Clone Storefront
+        title=f'Custom Graphic Hoodies, T-Shirts, Hats & Gifts ({len(self.skus):,} Products)'
         header_html=(
             f'<section class="storefront-header">'
-            f'<div class="storefront-title-row"><div><div class="kicker">{len(self.skus):,} Verified Spreadshop Products · {len(self.designs)} Original Designs · 212 Styles</div>'
-            f'<h1>Urban Clothes Market</h1></div>'
-            f'<p class="storefront-note">Every product photo, title, and button links straight to its official Spreadshirt product page for sizing, color choices, and checkout.</p></div>'
+            f'<div class="storefront-title-row"><div><div class="kicker">Custom Streetwear, Graphic Tees, Hoodies &amp; Accessories · {len(self.designs)} Original Designs</div>'
+            f'<h1>Urban Clothes Market</h1></div></div>'
             f'{self.catalog_browser_html("", show_quick_chips=True)}'
             f'</section>'
         )
@@ -449,12 +460,12 @@ class Store:
         dir_tiles=[]
         for k,label,_ in AUDIENCES:
             cnt=len(aud_pairs.get(k,[]))
-            if cnt:dir_tiles.append(f'<a class="dept-tile" href="{esc(self.url("/merch/"+k+"/"))}"><strong>{esc(label)}</strong><span>{cnt:,} verified products →</span></a>')
+            if cnt:dir_tiles.append(f'<a class="dept-tile" href="{esc(self.url("/merch/"+k+"/"))}"><strong>{esc(label)}</strong><span>{cnt:,} products →</span></a>')
         for k,label,_ in DEPTS:
             if k=='kids':continue
             cnt=len(dept_pairs.get(k,[]))
-            if cnt:dir_tiles.append(f'<a class="dept-tile" href="{esc(self.url("/merch/"+k+"/"))}"><strong>{esc(label)}</strong><span>{cnt:,} verified products →</span></a>')
-        dept_dir_html=self.shelf('Browse all Spreadshop departments','<div class="dept-grid">'+''.join(dir_tiles)+'</div>','/merch/',f'All {len(self.skus):,} products →','deferred-section')
+            if cnt:dir_tiles.append(f'<a class="dept-tile" href="{esc(self.url("/merch/"+k+"/"))}"><strong>{esc(label)}</strong><span>{cnt:,} products →</span></a>')
+        dept_dir_html=self.shelf('Shop by Category','<div class="dept-grid">'+''.join(dir_tiles)+'</div>','/merch/',f'All {len(self.skus):,} products →','deferred-section')
 
         # 24 Original Designs Showcase using diverse garment photography
         design_picks=[]
@@ -506,11 +517,11 @@ class Store:
             +self.guide()
             +bottom_secondary
         )
-        self.page('/',title,f'Shop {len(self.skus):,} verified Urban Clothes Market Spreadshirt products across {len(self.designs)} designs and 212 styles. Every item links directly to Spreadshirt checkout.',main_content,meta_obj('WebSite',name=self.name,url=self.host+'/'),img=g['image'])
+        self.page('/',title,f'Shop {len(self.skus):,} Urban Clothes Market custom hoodies, graphic t-shirts, hats, mugs, stickers, and gifts across {len(self.designs)} original designs.',main_content,meta_obj('WebSite',name=self.name,url=self.host+'/'),img=g['image'])
     def guide(self):
         L=self.link
         if self.target=='urban':
-            parts=[('Finding a graphic that works on the garment','A crowned phoenix framed by dark roses reads differently on a hoodie than on a mug. Start with the artwork in '+L('/merch/','the design catalog')+', or search all '+f'{len(self.skus):,}'+' verified products directly. Every listed variation names the actual garment or accessory and links directly to that exact item on Spreadshirt.'),
+            parts=[('Finding a graphic that works on the garment','A crowned phoenix framed by dark roses reads differently on a hoodie than on a mug. Start with the artwork in '+L('/merch/','the design catalog')+', or search all '+f'{len(self.skus):,}'+' products directly. Every listed variation names the exact garment or accessory so you can pick your size and color.'),
                    ('Gothic streetwear, crests and animal artwork','Look for the details that distinguish each illustration. The Self Made phoenix stands over a blacksmith’s anvil. The Family direwolves guard a silver tree, while the New York gargoyle collection draws on stone cathedral sculpture. Browse by design or open '+L('/merch/men/',"Men's Clothing")+', '+L('/merch/women/',"Women's Clothing")+', '+L('/merch/unisex/','Unisex Streetwear')+', or the '+L('/merch/hoodies/','hoodie collection')+'.'),
                    ('Choosing sizes, colors and gifts','A men’s premium hoodie, a unisex shirt and a youth garment have different measurements. Open the seller’s exact product page to compare its size chart and choose an available color. For gifts that do not need a clothing size, browse '+L('/merch/drinkware/','mugs & drinkware')+', '+L('/merch/stickers/','stickers & magnets')+', or '+L('/merch/home/','home goods and aprons')+'.'),
                    ('Books beyond the clothing collection','Jason Coleman also writes fantasy, science fiction, espionage and nonfiction. '+L('/books/','Browse the books')+' to compare the available Kindle, print and audiobook editions. Where a title has a trailer or narrated graphic novel, the book page links to the matching video below the purchase options.')]
@@ -578,17 +589,27 @@ class Store:
                 finder=self.catalog_browser_html(key,show_quick_chips=(i==1)) if i==1 else ''
                 body_grid=self.cards(items,lambda z:self.designcard(z[0],z[1]))+self.pager(base,i,len(pages))
                 if i==1:body_grid='<div data-static-catalog>'+body_grid+'</div>'
-                sub=f'{len(pairs):,} verified products — search all {len(self.skus):,} Spreadshirt items above or browse page {i} of {len(pages)} below.' if key else f'{len(self.designs)} original designs ({len(self.skus):,} total verified Spreadshirt products) — search or pick a category below.'
+                if self.target=='urban':
+                    sub=f'{len(pairs):,} products — search all {len(self.skus):,} items above or browse page {i} of {len(pages)} below.' if key else f'{len(self.designs)} original designs ({len(self.skus):,} total products) — search or pick a category below.'
+                    mdesc='Browse '+label.lower()+' from Urban Clothes Market.'
+                else:
+                    sub=f'{len(pairs):,} verified products — search all {len(self.skus):,} Spreadshirt items above or browse page {i} of {len(pages)} below.' if key else f'{len(self.designs)} original designs ({len(self.skus):,} total verified Spreadshirt products) — search or pick a category below.'
+                    mdesc='Browse '+label.lower()+' from Urban Clothes Market, with direct links to each verified Spreadshirt product.'
                 content=self.heading(label,sub)+finder+chips+body_grid
                 canonical=(ORIGINS['urban']+path) if self.target=='jason' else None
-                self.page(path,label+(f' · Page {i}' if i>1 else ''),'Browse '+label.lower()+' from Urban Clothes Market, with direct links to each verified Spreadshirt product.',content,canonical=canonical,index=(i==1))
+                self.page(path,label+(f' · Page {i}' if i>1 else ''),mdesc,content,canonical=canonical,index=(i==1))
 
         for g in ordered:
             first=g['items'][0];path='/merch/design/'+g['slug']+'/'
             self.search.append([g['design'],'Design',self.url(path),' '.join(dict.fromkeys(o['type'] for o in g['items']))])
-            rows=''.join('<tr data-variant="'+esc(o['type'].lower())+'"><td>'+(self.link(self.itempath(o),o['type'],'shoplink') if o['sku'] in self.detail_items else esc(o['type']))+'</td><td>'+esc(_DEPT_LABELS.get(dept(o['type']),''))+'</td><td>$'+esc(o['price'])+'</td><td>'+buy(o['url'],'View item','shoplink')+'</td></tr>' for o in g['items'])
-            body='<div class="crumb">'+self.link('/merch/','Merchandise')+' / '+esc(g['design'])+'</div><section class="detail"><div><img class="product" src="'+esc(optimized(g['image'],800,950))+'" alt="'+esc(g['design']+' on '+first['type'])+'"></div><div><div class="kicker">Urban Clothes Market · '+str(len(g['items']))+' Spreadshirt products</div><h1>'+esc(g['design'])+'</h1><p class="lede">'+esc(g['description'])+'</p>'+buy(first['url'],'Shop '+first['type'])+'<p class="muted">Pictured on '+esc(first['type'])+'. Spreadshirt shows the available options, size chart and checkout for this item.</p></div></section>'
-            body+=self.shelf('Available styles','<label>Find a product type<br><input class="filterinput" data-variant-filter type="search" placeholder="Hoodie, shirt, mug, sticker…"></label><p class="muted" data-matches>'+str(len(g['items']))+' matching styles</p><table class="table"><thead><tr><th>Product</th><th>Category</th><th>USD</th><th>Spreadshirt</th></tr></thead><tbody>'+rows+'</tbody></table>')
+            rows=''.join('<tr data-variant="'+esc(o['type'].lower())+'"><td>'+(self.link(self.itempath(o),o['type'],'shoplink') if o['sku'] in self.detail_items else esc(o['type']))+'</td><td>'+esc(_DEPT_LABELS.get(dept(o['type']),''))+'</td><td>$'+esc(o['price'])+'</td><td>'+self.shop_buy(o['url'],('Buy Now' if self.target=='urban' else 'View item'),'shoplink')+'</td></tr>' for o in g['items'])
+            is_u=(self.target=='urban')
+            kicker_d='Urban Clothes Market · '+str(len(g['items']))+(' Styles' if is_u else ' Spreadshirt products')
+            cta_d=self.shop_buy(first['url'],('Buy Now — '+first['type'] if is_u else 'Shop '+first['type']),('btn btn-buy' if is_u else 'btn'))
+            note_d='Pictured on '+esc(first['type'])+('. Select your size and color on the product page.' if is_u else '. Spreadshirt shows the available options, size chart and checkout for this item.')
+            body='<div class="crumb">'+self.link('/merch/','Merchandise')+' / '+esc(g['design'])+'</div><section class="detail"><div><img class="product" src="'+esc(optimized(g['image'],800,950))+'" alt="'+esc(g['design']+' on '+first['type'])+'"></div><div><div class="kicker">'+kicker_d+'</div><h1>'+esc(g['design'])+'</h1><p class="lede">'+esc(g['description'])+'</p>'+cta_d+'<p class="muted">'+note_d+'</p></div></section>'
+            col_hdr='Checkout' if is_u else 'Spreadshirt'
+            body+=self.shelf('Available styles','<label>Find a product type<br><input class="filterinput" data-variant-filter type="search" placeholder="Hoodie, shirt, mug, sticker…"></label><p class="muted" data-matches>'+str(len(g['items']))+' matching styles</p><table class="table"><thead><tr><th>Product</th><th>Category</th><th>USD</th><th>'+col_hdr+'</th></tr></thead><tbody>'+rows+'</tbody></table>')
             associated={r['id'] for r in self.related if r.get('design')==g['id']}
             dv=[v for v in self.archive if v['id'] in associated]
             if dv:body+=self.shelf('Watch the design in detail','<div class="videos">'+''.join(self.videoc(v) for v in dv)+'</div>')
@@ -597,7 +618,10 @@ class Store:
             for o in g['items']:
                 if o['sku'] not in self.detail_items:continue
                 path=self.itempath(o);name=g['design']+' '+o['type'];pic=o.get('image') or g['image'];gp='/merch/design/'+g['slug']+'/';dk=dept(o['type'])
-                body='<div class="crumb">'+self.link('/merch/','Merchandise')+' / '+self.link('/merch/'+dk+'/',_DEPT_LABELS.get(dk,dk))+' / '+self.link(gp,g['design'])+'</div><section class="detail"><div><img class="product" src="'+esc(optimized(pic,850,950))+'" alt="'+esc(name)+'"></div><div><div class="kicker">'+esc(o['type'])+'</div><h1>'+esc(g['design'])+'</h1><p class="lede">'+esc(g['description'])+'</p><p class="itemprice">$'+esc(o['price'])+' USD</p>'+buy(o['url'],'Choose options on Spreadshirt')+'<p class="muted">Spreadshirt shows the options, shipping and final price for this item before checkout.</p>'+self.link(gp,'All '+str(len(g['items']))+' styles for this design')+'</div></section>'
+                is_u=(self.target=='urban')
+                cta_i=self.shop_buy(o['url'],('Buy Now' if is_u else 'Choose options on Spreadshirt'),('btn btn-buy' if is_u else 'btn'))
+                note_i='Select your size, color, and shipping option on the product page.' if is_u else 'Spreadshirt shows the options, shipping and final price for this item before checkout.'
+                body='<div class="crumb">'+self.link('/merch/','Merchandise')+' / '+self.link('/merch/'+dk+'/',_DEPT_LABELS.get(dk,dk))+' / '+self.link(gp,g['design'])+'</div><section class="detail"><div><img class="product" src="'+esc(optimized(pic,850,950))+'" alt="'+esc(name)+'"></div><div><div class="kicker">'+esc(o['type'])+'</div><h1>'+esc(g['design'])+'</h1><p class="lede">'+esc(g['description'])+'</p><p class="itemprice">$'+esc(o['price'])+' USD</p>'+cta_i+'<p class="muted">'+note_i+'</p>'+self.link(gp,'All '+str(len(g['items']))+' styles for this design')+'</div></section>'
                 data=meta_obj('Product',name=name,sku=o['sku'],description=g['description'] or name,image=[pic],url=ORIGINS['urban']+path,brand={'@type':'Brand','name':'Urban Clothes Market'},offers={'@type':'Offer','price':o['price'],'priceCurrency':'USD','url':o['url'],'availability':'https://schema.org/InStock','seller':{'@type':'Organization','name':'Spreadshirt'}})
                 self.page(path,name,name+'. '+(g['description'] or 'Original graphic design by Urban Clothes Market.'),body,data,canonical=ORIGINS['urban']+path,img=pic)
         self.page('/books/','Books by Jason Coleman','Explore the complete collection shown on Jason Coleman’s Amazon author page, including novels, nonfiction and graphic novels.',self.heading('Books by Jason Coleman','Fantasy, science fiction, espionage and nonfiction. Select a title to find its available Amazon editions.')+self.cards(self.books,self.bookcard),canonical=ORIGINS['jason']+'/books/')

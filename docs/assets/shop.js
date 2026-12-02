@@ -1,4 +1,5 @@
 (() => {
+  const isUrban = document.body.classList.contains('urban');
   // Single-design style table filter
   const field = document.querySelector('[data-variant-filter]');
   if (field) {
@@ -59,9 +60,8 @@
       const pic = document.createElement('a');
       pic.className = 'picture';
       pic.href = buyUrl;
-      pic.target = '_blank';
-      pic.rel = 'noopener';
-      pic.setAttribute('aria-label', 'Shop ' + d[2] + ' ' + t[0] + ' on Spreadshirt');
+      if (!isUrban) { pic.target = '_blank'; pic.rel = 'noopener'; }
+      pic.setAttribute('aria-label', 'Shop ' + d[2] + ' ' + t[0] + (isUrban ? '' : ' on Spreadshirt'));
       const img = document.createElement('img');
       img.src = vImg;
       img.alt = d[2] + ' on ' + t[0];
@@ -75,9 +75,8 @@
         const thumbWrap = document.createElement('a');
         thumbWrap.className = 'picture stylethumb';
         thumbWrap.href = buyUrl;
-        thumbWrap.target = '_blank';
-        thumbWrap.rel = 'noopener';
-        thumbWrap.title = 'Design artwork preview — click to view exact ' + t[0] + ' mockup on Spreadshirt';
+        if (!isUrban) { thumbWrap.target = '_blank'; thumbWrap.rel = 'noopener'; }
+        thumbWrap.title = isUrban ? ('Design preview — click to view ' + t[0] + ' colors & sizes') : ('Design artwork preview — click to view exact ' + t[0] + ' mockup on Spreadshirt');
         const img = document.createElement('img');
         img.src = dImg;
         img.alt = d[2] + ' artwork preview';
@@ -95,8 +94,7 @@
     const h3 = document.createElement('h3');
     const aTitle = document.createElement('a');
     aTitle.href = buyUrl;
-    aTitle.target = '_blank';
-    aTitle.rel = 'noopener';
+    if (!isUrban) { aTitle.target = '_blank'; aTitle.rel = 'noopener'; }
     aTitle.textContent = d[2];
     h3.append(aTitle);
 
@@ -110,9 +108,8 @@
     const buy = document.createElement('a');
     buy.className = 'btn btn-buy';
     buy.href = buyUrl;
-    buy.target = '_blank';
-    buy.rel = 'noopener';
-    buy.textContent = 'Buy on Spreadshirt ↗';
+    if (!isUrban) { buy.target = '_blank'; buy.rel = 'noopener'; }
+    buy.textContent = isUrban ? 'Buy Now' : 'Buy on Spreadshirt ↗';
 
     const more = document.createElement('a');
     more.className = 'morestyles';
@@ -228,8 +225,8 @@
         grid.hidden = false;
         grid.replaceChildren();
         status.textContent = matches.length
-          ? matches.length.toLocaleString() + ' matching verified products (out of ' + data.items.length.toLocaleString() + ' total)' + (q ? ' for “' + q + '”' : '') + ' — every link goes straight to Spreadshirt.'
-          : 'No matching verified products for “' + q + '”. Click Reset filters or try fewer keywords.';
+          ? matches.length.toLocaleString() + (isUrban ? ' products found (out of ' : ' matching verified products (out of ') + data.items.length.toLocaleString() + ' total)' + (q ? ' for “' + q + '”' : '') + (isUrban ? '' : ' — every link goes straight to Spreadshirt.')
+          : (isUrban ? 'No matching products for “' : 'No matching verified products for “') + q + '”. Click Reset filters or try fewer keywords.';
         let shown = 0;
         const append = () => {
           const frag = document.createDocumentFragment();
@@ -381,7 +378,9 @@
       if (!value) {
         results.replaceChildren();
         more.hidden = true;
-        status.textContent = 'Type any keyword to search all Spreadshirt products, original designs, Jason Coleman books, or YouTube videos.';
+        status.textContent = isUrban
+          ? 'Type any keyword to search all custom apparel, accessories, designs, books, or videos.'
+          : 'Type any keyword to search all Spreadshirt products, original designs, Jason Coleman books, or YouTube videos.';
         return;
       }
       status.textContent = 'Searching full catalog…';

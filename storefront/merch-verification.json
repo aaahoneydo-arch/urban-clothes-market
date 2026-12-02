@@ -1,8 +1,8 @@
 {
-  "catalogSha256": "3a1a0503ac63f21842d13c0e20f95b968ca5acfb4c6bdd9accbfc36895a58e48",
+  "catalogSha256": "df6507d73989a6379ff0d8c4e367da93d7dc46f3e72176a2be5f928e03b4973a",
   "designs": 259,
-  "offers": 49205,
-  "checkedOn": "2026-11-27",
+  "offers": 49304,
+  "checkedOn": "2026-12-02",
   "evidence": [
     {
       "file": "spreadshirt-checkout-evidence.ndjson.gz",
@@ -18,7 +18,7 @@
     },
     {
       "file": "storefront-import-history.ndjson.gz",
-      "sha256": "bff4a7911cb3b43ac51c79b08b0c987fca35ac7ee294e79911734120d892cf61"
+      "sha256": "10c3191cb1bd45022e1a1a45604afc562c3e33e31f7ea864dea7b405a3241127"
     }
   ]
 }
