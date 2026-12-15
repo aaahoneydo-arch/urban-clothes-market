@@ -1,7 +1,7 @@
 """Build one static storefront from the shared checked catalog. Python standard library only."""
 import argparse,collections,concurrent.futures,gzip,html,json,os,re,shutil
 from pathlib import Path
-from urllib.parse import urlencode,urlsplit,parse_qs
+from urllib.parse import quote,urlencode,urlsplit,parse_qs
 from xml.sax.saxutils import escape as xml_escape
 
 SRC=Path(__file__).resolve().parent
@@ -40,6 +40,7 @@ esc=lambda s:html.escape(str(s),quote=True)
 # Public contact address, approved by the owner on 2026-12-15.
 CONTACT_EMAIL='aaahoneydo@gmail.com'
 SPREADSHIRT_RETURNS='https://service.spreadshirt.com/hc/en-us/articles/115000984869-Exchanges-and-Returns'
+SPREADSHOP='https://urbanclothesmarket.myspreadshop.com'
 RETURN_POLICY={'@type':'MerchantReturnPolicy','applicableCountry':'US','returnPolicyCategory':'https://schema.org/MerchantReturnFiniteReturnWindow','merchantReturnDays':30,'returnMethod':'https://schema.org/ReturnByMail','merchantReturnLink':SPREADSHIRT_RETURNS}
 def compact(v):return json.dumps(v,ensure_ascii=False,separators=(',',':'))
 def slug(v):return re.sub(r'[^a-z0-9]+','-',str(v).lower()).strip('-')[:75]
@@ -103,6 +104,14 @@ class Store:
         self.skus={v['sku']:(g,v) for g in self.designs for v in g['items']}
         self.channel='https://www.youtube.com/@jasontvyoutube'
         self.metadata=json.loads((SRC/'site-meta.json').read_text())[target]
+        self.shop_new=[]
+        shop=json.loads((SRC/'spreadshop-designs.json').read_text())
+        if shop['shop']!=SPREADSHOP:raise ValueError('Unexpected Spreadshop address')
+        for d in shop['designs']:
+            if not (re.fullmatch(r'[0-9a-f]{16}',d['id']) and re.fullmatch(r'[a-z0-9]{12}-\d+',d['sellable']) and re.fullmatch(r'\d+',d['appearance']) and re.fullmatch(r'[A-Za-z0-9-]+',d['composition']) and re.fullmatch(r'\d+\.\d\d',d['price'])):raise ValueError(d['id'])
+            if d['id'] in self.desmap:raise ValueError('Spreadshop design also in catalog: '+d['id'])
+            slugtext=d['design'].lower().replace(' ','+')
+            self.shop_new.append({**d,'url':SPREADSHOP+'/'+quote(slugtext,safe='+-')+'-A'+d['id']+'?sellable='+d['sellable']+'&appearance='+d['appearance'],'image':'https://image.spreadshirtmedia.com/image-server/v1/compositions/'+d['composition']+'/views/1/'+quote(d['design'])+'.jpg'})
     def url(self,path):return self.prefix+path if self.prefix else (path.lstrip('/') or './')
     def base(self,path):
         if path == '/404.html' and not self.preview:
@@ -133,7 +142,7 @@ class Store:
         kind=self.target
         promo='<div class="sp-promo"><div class="frame">Original designs · Printed to order by Spreadshirt · '+self.link('/returns/','30-day returns','')+'</div></div>' if kind=='urban' else ''
         word=('<span class="sp-brand">URBAN CLOTHES MARKET</span>' if kind=='urban' else '<span class="mark">JC</span><span>Jason TV<br><small>Marketplace</small></span>')
-        nav_items=[('/merch/','All Products'),('/merch/men/','Men'),('/merch/women/','Women'),('/merch/kids/','Kids & Babies'),('/merch/hoodies/','Hoodies'),('/merch/tees/','T-Shirts'),('/merch/hats/','Hats'),('/merch/stickers/','Stickers'),('/books/','Books')] if kind=='urban' else [('/books/','Books'),('/merch/','Merchandise'),('/watch/','Watch')]
+        nav_items=[('/merch/','All Products'),('/merch/new/','New'),('/merch/men/','Men'),('/merch/women/','Women'),('/merch/kids/','Kids & Babies'),('/merch/hoodies/','Hoodies'),('/merch/tees/','T-Shirts'),('/merch/hats/','Hats'),('/merch/stickers/','Stickers'),('/books/','Books')] if kind=='urban' else [('/books/','Books'),('/merch/','Merchandise'),('/merch/new/','New designs'),('/watch/','Watch')]
         nav=''.join(self.link(h,t,'') for h,t in nav_items)
         foot_sub='Original graphic apparel and gifts, printed to order and shipped by Spreadshirt. Books by Jason Coleman on Amazon.' if kind=='urban' else 'Merchandise orders through Spreadshirt. Book orders through Amazon.'
         ld='' if not structured else '<script type="application/ld+json">'+compact(structured).replace('<','\\u003c')+'</script>'
@@ -161,6 +170,21 @@ class Store:
         if override and override.get('image'):image=picture(optimized(override['image'],560,700),g['design']+' on '+override['type'],early=early,low=low)
         aria='Shop '+esc(g['design']+' '+v['type'])+('' if self.target=='urban' else ' on Spreadshirt')
         return '<article class="card"><a class="picture" href="'+esc(v['url'])+'"'+ext+' aria-label="'+aria+'">'+image+'</a><div class="tag">'+esc(v['type'])+'</div><h3><a href="'+esc(v['url'])+'"'+ext+'>'+esc(g['design'])+'</a></h3><p class="card-amount">$'+esc(v['price'])+' USD</p><div class="card-actions">'+self.shop_buy(v['url'],buy_lbl,'btn btn-buy')+self.link(url,style_lbl,'morestyles')+'</div></article>'
+    def shopcard(self,d,early=False):
+        ext=' target="_blank" rel="noopener"'
+        image=picture(optimized(d['image'],560,700),d['design']+' on '+d['type'],early=early)
+        lbl='Buy Now' if self.target=='urban' else 'Buy on the Spreadshop'
+        return '<article class="card"><a class="picture" href="'+esc(d['url'])+'"'+ext+' aria-label="Shop '+esc(d['design']+' '+d['type'])+' on the Spreadshop">'+image+'</a><div class="tag">'+esc(d['type'])+'</div><h3><a href="'+esc(d['url'])+'"'+ext+'>'+esc(d['design'])+'</a></h3><p class="card-amount">$'+esc(d['price'])+' USD</p><div class="card-actions">'+buy(d['url'],lbl,'btn btn-buy')+'</div></article>'
+    def shop_new_shelf(self):
+        if not self.shop_new:return ''
+        return self.shelf('New designs on our Spreadshop','<div class="cards collection-grid">'+''.join(self.shopcard(d) for d in self.shop_new[:8])+'</div>','/merch/new/',f'All {len(self.shop_new)} new designs →')
+    def shop_new_page(self):
+        if not self.shop_new:return
+        intro=f'{len(self.shop_new)} of our newest designs, sold on the Urban Clothes Market Spreadshop. Each one opens on a Men\'s Premium Hoodie, and the Spreadshop lets you switch to other products and colors before you check out. Spreadshirt prints, ships and handles returns.'
+        items=[{'@type':'ListItem','position':n+1,'item':{'@type':'Product','name':d['design']+' '+d['type'],'sku':d['sellable'],'image':d['image'],'url':d['url'],'brand':{'@type':'Brand','name':'Urban Clothes Market'},'offers':{'@type':'Offer','price':d['price'],'priceCurrency':'USD','url':d['url'],'availability':'https://schema.org/InStock' if d.get('inStock') else 'https://schema.org/OutOfStock','seller':{'@type':'Organization','name':'Spreadshirt'},'hasMerchantReturnPolicy':RETURN_POLICY}}} for n,d in enumerate(self.shop_new)]
+        data=meta_obj('CollectionPage',name='New designs on our Spreadshop',url=self.host+'/merch/new/',mainEntity={'@type':'ItemList','numberOfItems':len(items),'itemListElement':items})
+        body=self.heading('New designs on our Spreadshop',intro)+'<div class="cards collection-grid">'+''.join(self.shopcard(d,early=i<4) for i,d in enumerate(self.shop_new))+'</div><div class="actions">'+buy(SPREADSHOP+'/','Visit the full Spreadshop','btn')+self.link('/merch/','Browse all products','btn')+'</div>'
+        self.page('/merch/new/','New designs on our Spreadshop',intro,body,data,img=self.shop_new[0]['image'])
     def bookcard(self,b):
         u='/books/'+b['slug']+'/';im=picture(b['image'],b['title']+' book cover')
         return '<article class="card bookcard"><a class="picture bookpic" href="'+esc(amz(b['asin']))+'" target="_blank" rel="noopener" aria-label="View '+esc(b['title'])+' on Amazon">'+im+'</a><div class="tag">'+esc(b['formats'][0]['format'])+'</div><h3>'+self.link(u,b['title'],'')+'</h3>'+buy(amz(b['asin']),'View on Amazon','shoplink')+'</article>'
@@ -396,7 +420,7 @@ class Store:
                 +self.link('/merch/home/','Home & Aprons','pill')
                 +'</div></section>'
             )
-            sections=[self.shelf('Explore the books',self.cards(books,self.bookcard),'/books/','All books →'),home_search,self.shelf('From Urban Clothes Market',self.cards(merch[:4],self.designcard),'/merch/','All merchandise →')]
+            sections=[self.shelf('Explore the books',self.cards(books,self.bookcard),'/books/','All books →'),home_search,self.shelf('From Urban Clothes Market',self.cards(merch[:4],self.designcard),'/merch/','All merchandise →'),self.shop_new_shelf()]
             videos=self.shelf('Videos from Jason TV','<div class="videos">'+''.join(self.videoc(v) for v in featured)+'</div>','/watch/','Full video archive →')
             if shorts:videos+=self.shelf('YouTube Shorts','<div class="videos">'+''.join(self.videoc(v) for v in shorts)+'</div>','/watch/shorts/','All Shorts →')
             videos+='<section class="archive-browser" data-archive data-index="'+self.url('/assets/videos.json')+'" data-watch="'+self.url('/watch/')+'"><h3>Explore the full channel</h3><div class="archive-controls"><label>Format <select aria-label="Video format"><option value="">All uploads</option><option value="videos">Videos</option><option value="shorts">Shorts</option><option value="streams">Livestreams</option></select></label><input aria-label="Search channel videos" type="search" placeholder="Search video titles"><button class="btn" data-load>Browse all '+format(len(self.archive),',')+' uploads</button></div><div class="videos" data-archive-list></div><div class="pages" data-archive-nav hidden><button class="pill" data-back>Previous</button><span aria-live="polite" data-archive-status></span><button class="pill" data-next>Next</button></div></section>'
@@ -524,6 +548,7 @@ class Store:
             header_html
             +'<div data-static-catalog>'
             +tabs_section
+            +self.shop_new_shelf()
             +dept_dir_html
             +designs_showcase
             +'</div>'
@@ -648,6 +673,7 @@ class Store:
             self.page(path,b['title'],b['desc'] or (b['retailTitle']+' by Jason Coleman.'),body,data,canonical=ORIGINS['jason']+path,img=b['image'])
         self.page('/orders/','Order help','Find the seller that handled your book or merchandise order.',self.heading('Order help')+'<section class="guidecopy"><h2>Merchandise from Spreadshirt</h2><p class="lede">Open the order confirmation from Spreadshirt for shipment details and the order number. Spreadshirt’s help center handles questions about its products, orders and returns.</p>'+buy('https://service.spreadshirt.com/','Spreadshirt help','shoplink')+'<h2>Books from Amazon</h2><p class="lede">For a Kindle, print or audiobook purchase, use the Amazon account that placed the order. Amazon shows order status and the available support options there.</p>'+buy('https://www.amazon.com/gp/css/order-history','Amazon orders','shoplink')+'</section>')
         self.trust_pages()
+        self.shop_new_page()
         self.page('/privacy/','Privacy and external services','How this site handles browsing and external checkout.',self.heading('Privacy and external services')+'<p class="lede">This catalog links to Amazon and Spreadshirt for purchases. Payment information and shipping addresses are entered on the seller’s website. The storefront uses Google Analytics to measure visits and outbound clicks. Product images may load from the seller. Watch pages embed YouTube using its privacy-enhanced player. Those services receive the browser requests needed to display their content.</p>')
         self.build_video()
         sf=(

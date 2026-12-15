@@ -1,0 +1,507 @@
+{
+ "shop": "https://urbanclothesmarket.myspreadshop.com",
+ "checkedOn": "2026-12-15",
+ "note": "Designs sold only on the Urban Clothes Market Spreadshop. Read from the live shop pages on 2026-12-15.",
+ "designs": [
+  {
+   "id": "32a253a999d8a17c",
+   "design": "Quacking The Case Vintage Detective Mallard Duck",
+   "sellable": "rpxacixzmyyk-20",
+   "appearance": "1278",
+   "composition": "DPT20A1271DPV1D31717559341964X-39Y414W2520H2689",
+   "type": "Men's Premium Hoodie",
+   "price": "35.99",
+   "inStock": true
+  },
+  {
+   "id": "32a253abd3a4b7de",
+   "design": "Easily Distracted By Plants And Dogs Retriever",
+   "sellable": "rpxacnc36lzy-20",
+   "appearance": "1278",
+   "composition": "DPT20A1264DPV1D31717480039960X-39Y414W2342H2689",
+   "type": "Men's Premium Hoodie",
+   "price": "35.99",
+   "inStock": true
+  },
+  {
+   "id": "32a253ac131a5f40",
+   "design": "Just One More Run Neon Retro Arcade Controller",
+   "sellable": "rpxacntp2am8-20",
+   "appearance": "1278",
+   "composition": "DPT20A1271DPV1D31717392297497X-39Y414W2863H2689",
+   "type": "Men's Premium Hoodie",
+   "price": "35.99",
+   "inStock": true
+  },
+  {
+   "id": "32a253acd8d64cae",
+   "design": "My Significant Otter Cute Sea Otters Holding Paws",
+   "sellable": "rpxacpck6a3y-20",
+   "appearance": "1278",
+   "composition": "DPT20A1271DPV1D31717250472274X-39Y414W2627H2689",
+   "type": "Men's Premium Hoodie",
+   "price": "35.99",
+   "inStock": true
+  },
+  {
+   "id": "32a253ad3dfa79dc",
+   "design": "Collector Of Shiny Things Bespectacled Raven Crow",
+   "sellable": "rpxacq4mg34s-20",
+   "appearance": "1278",
+   "composition": "DPT20A1264DPV1D31717117062494X-39Y414W2391H2689",
+   "type": "Men's Premium Hoodie",
+   "price": "35.99",
+   "inStock": true
+  },
+  {
+   "id": "32a253abb72e964d",
+   "design": "Hide And Seek Undefeated Champion Retro Sasquatch",
+   "sellable": "rpxacn46w1n1-20",
+   "appearance": "1278",
+   "composition": "DPT20A1271DPV1D31717037688480X-39Y414W2570H2689",
+   "type": "Men's Premium Hoodie",
+   "price": "35.99",
+   "inStock": true
+  },
+  {
+   "id": "32a253b27b476800",
+   "design": "Fueled By Ramen Black Cat Ukiyo-e Wave Noodle Bowl",
+   "sellable": "rpxad0gsbnk0-20",
+   "appearance": "1247",
+   "composition": "DPT20A1247DPV1D31716928563950X-39Y414W2431H2689",
+   "type": "Men's Premium Hoodie",
+   "price": "35.99",
+   "inStock": true
+  },
+  {
+   "id": "32a253aab9c7fa2c",
+   "design": "I Cast Nap Sleepy Wizard Frog Tabletop D20 Dice",
+   "sellable": "rpxacl5vqn1o-20",
+   "appearance": "1278",
+   "composition": "DPT20A1278DPV1D31716790090280X-39Y414W2935H2689",
+   "type": "Men's Premium Hoodie",
+   "price": "35.99",
+   "inStock": true
+  },
+  {
+   "id": "32a253b1f0c3893b",
+   "design": "Silly Goose On The Loose Mischievous Croissant",
+   "sellable": "rpxaczecqgcb-20",
+   "appearance": "1278",
+   "composition": "DPT20A1271DPV1D31716622303523X-39Y414W2379H2689",
+   "type": "Men's Premium Hoodie",
+   "price": "35.99",
+   "inStock": true
+  },
+  {
+   "id": "32a24d21f4ba7614",
+   "design": "Unbothered And In My Lane Zen Capybara Hot Spring",
+   "sellable": "rpx7swnj3wgk-20",
+   "appearance": "1278",
+   "composition": "DPT20A1274DPV1D31715558081006X-39Y414W2658H2689",
+   "type": "Men's Premium Hoodie",
+   "price": "35.99",
+   "inStock": true
+  },
+  {
+   "id": "329e5d7977ab956c",
+   "design": "Veni Vidi Napped Roman Emperor Frog Laurel Wreath",
+   "sellable": "rpmb2ns6jkoc-20",
+   "appearance": "1274",
+   "composition": "DPT20A1274DPV1D31581181166052X-39Y414W3185H2689",
+   "type": "Men's Premium Hoodie",
+   "price": "35.99",
+   "inStock": true
+  },
+  {
+   "id": "329e5d709dcf8e08",
+   "design": "I Do What I Want Cosmic Tuxedo Cat Swatting Earth",
+   "sellable": "rpmb26bhi6fc-20",
+   "appearance": "1278",
+   "composition": "DPT20A1247DPV1D31581086405466X-39Y414W2428H2689",
+   "type": "Men's Premium Hoodie",
+   "price": "35.99",
+   "inStock": true
+  },
+  {
+   "id": "329e5d7a361fbdc0",
+   "design": "Certified Pitmaster Smoke Low Eat Slow BBQ Bear",
+   "sellable": "rpmb2p90xl8g-20",
+   "appearance": "1278",
+   "composition": "DPT20A1271DPV1D31581018772980X-39Y414W2459H2689",
+   "type": "Men's Premium Hoodie",
+   "price": "35.99",
+   "inStock": true
+  },
+  {
+   "id": "329e5d6dfb7c0a41",
+   "design": "Too Cold To Care Wake Me In Spring Highland Cow",
+   "sellable": "rpmb214dujb5-20",
+   "appearance": "1278",
+   "composition": "DPT20A1274DPV1D31580886712956X-39Y414W2370H2689",
+   "type": "Men's Premium Hoodie",
+   "price": "35.99",
+   "inStock": true
+  },
+  {
+   "id": "329e5d7991a4adec",
+   "design": "Running On Caffeine And Poor Decisions Skeleton",
+   "sellable": "rpmb2nzdzbho-20",
+   "appearance": "1",
+   "composition": "DPT20A1DPV1D31580820521827X-39Y414W2587H2689",
+   "type": "Men's Premium Hoodie",
+   "price": "35.99",
+   "inStock": true
+  },
+  {
+   "id": "329e5d7a355ba517",
+   "design": "Dink Responsibly Social Pickleball Club Crest",
+   "sellable": "rpmb2p8ta51z-20",
+   "appearance": "1278",
+   "composition": "DPT20A1247DPV1D31580739250534X-39Y414W2866H2689",
+   "type": "Men's Premium Hoodie",
+   "price": "35.99",
+   "inStock": true
+  },
+  {
+   "id": "329e5d71587d6fcd",
+   "design": "Emotional Support Sourdough Starter Bread Baker",
+   "sellable": "rpmb27ra6wgd-20",
+   "appearance": "1271",
+   "composition": "DPT20A1271DPV1D31580663756557X-39Y414W2644H2689",
+   "type": "Men's Premium Hoodie",
+   "price": "35.99",
+   "inStock": true
+  },
+  {
+   "id": "329e5d70517432c2",
+   "design": "Chaos Coordinator Screaming Internally Opossum",
+   "sellable": "rpmb25qaspmq-20",
+   "appearance": "1278",
+   "composition": "DPT20A1274DPV1D31580588202155X-39Y414W2465H2689",
+   "type": "Men's Premium Hoodie",
+   "price": "35.99",
+   "inStock": true
+  },
+  {
+   "id": "329e5d71b5fa4df9",
+   "design": "Emotionally Attached Fictional Characters Dragon",
+   "sellable": "rpmb28h80jcp-20",
+   "appearance": "1274",
+   "composition": "DPT20A1274DPV1D31580431702786X-39Y414W2398H2689",
+   "type": "Men's Premium Hoodie",
+   "price": "35.99",
+   "inStock": true
+  },
+  {
+   "id": "329e5d715a0e4583",
+   "design": "Overstimulated And Craving Snacks Raccoon Coffee",
+   "sellable": "rpmb27rptxtv-20",
+   "appearance": "1265",
+   "composition": "DPT20A1265DPV1D31580304175597X-39Y414W2605H2689",
+   "type": "Men's Premium Hoodie",
+   "price": "35.99",
+   "inStock": true
+  },
+  {
+   "id": "329d2929db382aaa",
+   "design": "Mahjong Social Club Pung Intended Sunglasses",
+   "sellable": "rpiywt8eu3e2-20",
+   "appearance": "1278",
+   "composition": "DPT20A1DPV1D31539260407333X-39Y414W2605H2689",
+   "type": "Men's Premium Hoodie",
+   "price": "35.99",
+   "inStock": true
+  },
+  {
+   "id": "329d29221945059f",
+   "design": "Social Mahj Club Tiles Cocktails Gossip Crest",
+   "sellable": "rpiywdxdqjdr-20",
+   "appearance": "1278",
+   "composition": "DPT20A1265DPV1D31539175595912X-39Y414W2404H2689",
+   "type": "Men's Premium Hoodie",
+   "price": "35.99",
+   "inStock": true
+  },
+  {
+   "id": "329d2921bf8fc43d",
+   "design": "Cryptid Wellness Club Yeti Spa Day Moisturized",
+   "sellable": "rpiywd8ho2m5-20",
+   "appearance": "1278",
+   "composition": "DPT20A1264DPV1D31539091523440X-39Y414W2283H2689",
+   "type": "Men's Premium Hoodie",
+   "price": "35.99",
+   "inStock": true
+  },
+  {
+   "id": "329d2928db76f2aa",
+   "design": "Cryptid Wellness Club Mothman Porch Light Yoga",
+   "sellable": "rpiywr9g684q-20",
+   "appearance": "1278",
+   "composition": "DPT20A1DPV1D31539010122500X-39Y414W2110H2689",
+   "type": "Men's Premium Hoodie",
+   "price": "35.99",
+   "inStock": true
+  },
+  {
+   "id": "329d29253163678d",
+   "design": "Cancelled Plans Successfully Merit Badge",
+   "sellable": "rpiywk15zmvh-20",
+   "appearance": "1",
+   "composition": "DPT20A1DPV1D31538921995612X-39Y414W2695H2689",
+   "type": "Men's Premium Hoodie",
+   "price": "35.99",
+   "inStock": true
+  },
+  {
+   "id": "329d254bdd0f0078",
+   "design": "Adulting Merit Badge Survived The Group Chat",
+   "sellable": "rpixejwbp4zc-20",
+   "appearance": "1",
+   "composition": "DPT20A1DPV1D31538720843732X-39Y414W2654H2689",
+   "type": "Men's Premium Hoodie",
+   "price": "35.99",
+   "inStock": true
+  },
+  {
+   "id": "329d25463a2be123",
+   "design": "Gingerbread Cookie Born To Be Wild Not Dunked",
+   "sellable": "rpixe8rz3m03-20",
+   "appearance": "1254",
+   "composition": "DPT20A1254DPV1D31538617427001X-39Y414W2693H2689",
+   "type": "Men's Premium Hoodie",
+   "price": "35.99",
+   "inStock": true
+  },
+  {
+   "id": "329d2544fa5a33b5",
+   "design": "Gingerbread Survivors Club Still Standing Cookie",
+   "sellable": "rpixe6b8ilyt-20",
+   "appearance": "1265",
+   "composition": "DPT20A1265DPV1D31538500394785X-39Y414W2307H2689",
+   "type": "Men's Premium Hoodie",
+   "price": "35.99",
+   "inStock": true
+  },
+  {
+   "id": "329d254632f22b2d",
+   "design": "Nutcracker Tech Support Have You Tried Rebooting",
+   "sellable": "rpixe8pyxe0d-20",
+   "appearance": "1",
+   "composition": "DPT20A1DPV1D31538417827697X-39Y414W2307H2689",
+   "type": "Men's Premium Hoodie",
+   "price": "35.99",
+   "inStock": true
+  },
+  {
+   "id": "329d210d1bfa150d",
+   "design": "Nutcracker Night Shift Crew ER Nurse Iced Coffee",
+   "sellable": "rpivqzn6qj2l-20",
+   "appearance": "1",
+   "composition": "DPT20A1DPV1D31537846190666X-39Y414W2121H2689",
+   "type": "Men's Premium Hoodie",
+   "price": "35.99",
+   "inStock": true
+  },
+  {
+   "id": "329bc97e776863d4",
+   "design": "My Bad Your Fault Hot Rod Mechanic Skull",
+   "sellable": "rpf5ulxamok4-20",
+   "appearance": "1265",
+   "composition": "DPT20A1265DPV1D31492076714233X-39Y414W2609H2689",
+   "type": "Men's Premium Hoodie",
+   "price": "35.99",
+   "inStock": true
+  },
+  {
+   "id": "329bc977525797a0",
+   "design": "My Bad Your Fault Medieval Court Jester",
+   "sellable": "rpf5u7tslq5c-20",
+   "appearance": "1271",
+   "composition": "DPT20A1271DPV1D31491935234471X-39Y414W2069H2689",
+   "type": "Men's Premium Hoodie",
+   "price": "35.99",
+   "inStock": true
+  },
+  {
+   "id": "329bc9797f9d053c",
+   "design": "My Bad Your Fault Innocent Golden Dog",
+   "sellable": "rpf5uc4f135o-20",
+   "appearance": "1274",
+   "composition": "DPT20A1274DPV1D31491820869453X-39Y414W2439H2689",
+   "type": "Men's Premium Hoodie",
+   "price": "35.99",
+   "inStock": true
+  },
+  {
+   "id": "329bc977799dbdc3",
+   "design": "My Bad Your Fault Gamer Skeleton Squad",
+   "sellable": "rpf5u84owfcz-20",
+   "appearance": "1271",
+   "composition": "DPT20A1271DPV1D31491715607127X-39Y414W2388H2689",
+   "type": "Men's Premium Hoodie",
+   "price": "35.99",
+   "inStock": true
+  },
+  {
+   "id": "329bc767f2e9f4ca",
+   "design": "My Bad Your Fault Cowboy Frog Howdy Badge",
+   "sellable": "rpf51ba11dqi-20",
+   "appearance": "1264",
+   "composition": "DPT20A1264DPV1D31491434601976X-39Y414W2539H2689",
+   "type": "Men's Premium Hoodie",
+   "price": "35.99",
+   "inStock": true
+  },
+  {
+   "id": "329bbfd6df21fcbe",
+   "design": "My Bad Your Fault Sassy Sunglasses Goose",
+   "sellable": "rpf2359o9xa6-20",
+   "appearance": "1271",
+   "composition": "DPT20A1271DPV1D31491227491296X-39Y414W2457H2689",
+   "type": "Men's Premium Hoodie",
+   "price": "35.99",
+   "inStock": true
+  },
+  {
+   "id": "329bbfd071d99a00",
+   "design": "My Bad Your Fault Retro 50s Imp Mascot",
+   "sellable": "rpf22sl606bk-20",
+   "appearance": "1264",
+   "composition": "DPT20A1264DPV1D31491070265512X-39Y414W2082H2689",
+   "type": "Men's Premium Hoodie",
+   "price": "35.99",
+   "inStock": true
+  },
+  {
+   "id": "329bbfcff7df3db6",
+   "design": "My Bad Your Fault Skeleton Crooked Halo",
+   "sellable": "rpf22rnblmt2-20",
+   "appearance": "1247",
+   "composition": "DPT20A1247DPV1D31490856226611X-39Y414W2162H2689",
+   "type": "Men's Premium Hoodie",
+   "price": "35.99",
+   "inStock": true
+  },
+  {
+   "id": "329bbfcfb2aca9c1",
+   "design": "My Bad Your Fault Cool Trash Panda Raccoon",
+   "sellable": "rpf22r44els1-20",
+   "appearance": "1",
+   "composition": "DPT20A1DPV1D31490632236465X-39Y414W2254H2689",
+   "type": "Men's Premium Hoodie",
+   "price": "35.99",
+   "inStock": true
+  },
+  {
+   "id": "329bbfd11af89a24",
+   "design": "My Bad Your Fault Smug Black Cat Coffee",
+   "sellable": "rpf22tw3b3ms-20",
+   "appearance": "1274",
+   "composition": "DPT20A1274DPV1D31490434250377X-39Y414W2741H2689",
+   "type": "Men's Premium Hoodie",
+   "price": "35.99",
+   "inStock": true
+  },
+  {
+   "id": "32996a3b3ee849ad",
+   "design": "Never A War Crime First Time Retro Jet Sunset",
+   "sellable": "rp8l68bx3hrh-20",
+   "appearance": "1274",
+   "composition": "DPT20A1274DPV1D31410785670097X-39Y414W2492H2689",
+   "type": "Men's Premium Hoodie",
+   "price": "35.99",
+   "inStock": true
+  },
+  {
+   "id": "32996a3cd8b18be3",
+   "design": "Never A War Crime First Time Tactical Duck",
+   "sellable": "rp8l6bhmc4ir-20",
+   "appearance": "1271",
+   "composition": "DPT20A1271DPV1D31410708266551X-39Y414W2680H2689",
+   "type": "Men's Premium Hoodie",
+   "price": "35.99",
+   "inStock": true
+  },
+  {
+   "id": "32996a41be7cd8da",
+   "design": "Never A War Crime First Time Medieval Siege",
+   "sellable": "rp8l6l5i4xju-20",
+   "appearance": "1271",
+   "composition": "DPT20A1271DPV1D31410613825355X-39Y414W2549H2689",
+   "type": "Men's Premium Hoodie",
+   "price": "35.99",
+   "inStock": true
+  },
+  {
+   "id": "32996a4956456929",
+   "design": "Never A War Crime First Time Trench Heritage",
+   "sellable": "rp8l704u1q95-20",
+   "appearance": "1254",
+   "composition": "DPT20A1254DPV1D31410493183731X-39Y414W2580H2689",
+   "type": "Men's Premium Hoodie",
+   "price": "35.99",
+   "inStock": true
+  },
+  {
+   "id": "32996a427805fa47",
+   "design": "Never A War Crime First Time Retro Duck Mascot",
+   "sellable": "rp8l6mkzefrb-20",
+   "appearance": "1264",
+   "composition": "DPT20A1264DPV1D31410220143351X-39Y414W2754H2689",
+   "type": "Men's Premium Hoodie",
+   "price": "35.99",
+   "inStock": true
+  },
+  {
+   "id": "329966557977fd83",
+   "design": "Never A War Crime First Time Honey Badger",
+   "sellable": "rp8jnjnbn1c3-20",
+   "appearance": "1",
+   "composition": "DPT20A1DPV1D31409989334077X-39Y414W2510H2689",
+   "type": "Men's Premium Hoodie",
+   "price": "35.99",
+   "inStock": true
+  },
+  {
+   "id": "3299664ebd68014b",
+   "design": "Never A War Crime First Time Bomber Nose Art",
+   "sellable": "rp8jn6cygl6z-20",
+   "appearance": "1",
+   "composition": "DPT20A1DPV1D31409902820871X-39Y368W3285H2598",
+   "type": "Men's Premium Hoodie",
+   "price": "35.99",
+   "inStock": true
+  },
+  {
+   "id": "3299665c981f344c",
+   "design": "Never A War Crime First Time Skeleton Reaper",
+   "sellable": "rp8jnxp1m4b0-20",
+   "appearance": "1247",
+   "composition": "DPT20A1247DPV1D31409789970019X-39Y414W2566H2689",
+   "type": "Men's Premium Hoodie",
+   "price": "35.99",
+   "inStock": true
+  },
+  {
+   "id": "3299664ffbb3cde9",
+   "design": "Never A War Crime First Time Trash Panda",
+   "sellable": "rp8jn8t9txwp-20",
+   "appearance": "1264",
+   "composition": "DPT20A1264DPV1D31409696586039X-39Y414W2692H2689",
+   "type": "Men's Premium Hoodie",
+   "price": "35.99",
+   "inStock": true
+  },
+  {
+   "id": "329960d9141129cc",
+   "design": "Never A War Crime First Time Tactical Goose",
+   "sellable": "rp8hiknsmklo-20",
+   "appearance": "1247",
+   "composition": "DPT20A1247DPV1D31409045283074X-39Y414W2633H2689",
+   "type": "Men's Premium Hoodie",
+   "price": "35.99",
+   "inStock": true
+  }
+ ]
+}
