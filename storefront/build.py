@@ -35,6 +35,10 @@ _DEPT_RX=[(k,l,re.compile(p,re.I)) for k,l,p in DEPTS]
 _DEPT_LABELS=dict((k,l) for k,l,_ in [*DEPTS,*AUDIENCES])
 
 esc=lambda s:html.escape(str(s),quote=True)
+# Spreadshirt handles returns for merchandise: 30 days from receipt, sent back by mail.
+# Source: Spreadshirt help center, "Exchanges and Returns" (checked 2026-12-15).
+SPREADSHIRT_RETURNS='https://service.spreadshirt.com/hc/en-us/articles/115000984869-Exchanges-and-Returns'
+RETURN_POLICY={'@type':'MerchantReturnPolicy','applicableCountry':'US','returnPolicyCategory':'https://schema.org/MerchantReturnFiniteReturnWindow','merchantReturnDays':30,'returnMethod':'https://schema.org/ReturnByMail','merchantReturnLink':SPREADSHIRT_RETURNS}
 def compact(v):return json.dumps(v,ensure_ascii=False,separators=(',',':'))
 def slug(v):return re.sub(r'[^a-z0-9]+','-',str(v).lower()).strip('-')[:75]
 def spr_slug(s):
@@ -42,7 +46,12 @@ def spr_slug(s):
     for ch in ("’","'","´","‘",'"','.', '/'):s=s.replace(ch,'')
     return re.sub(r'[^a-z0-9-]+','+',s).strip('+')
 def first_sentence(s,lim=168):
-    s=' '.join(str(s or '').split());return s if len(s)<=lim else s[:lim-1].rsplit(' ',1)[0]+'.'
+    s=' '.join(str(s or '').split())
+    if len(s)<=lim:return s
+    cut=s[:lim]
+    end=max(cut.rfind('. '),cut.rfind('! '),cut.rfind('? '))
+    if end>=lim//2:return cut[:end+1]
+    return cut[:lim-1].rsplit(' ',1)[0].rstrip(' ,;:-—')+'…'
 def dept(s):
     for k,_,rx in _DEPT_RX:
         if rx.search(s):return k
@@ -120,16 +129,16 @@ class Store:
         canonical=canonical or self.host+path
         if index and canonical==self.host+path:self.urls.append(canonical)
         kind=self.target
-        promo='<div class="sp-promo"><div class="frame">30-Day Return Guarantee · Custom Printed On Demand · Worldwide Tracked Shipping</div></div>' if kind=='urban' else ''
+        promo='<div class="sp-promo"><div class="frame">Original designs · Printed to order by Spreadshirt · '+self.link('/returns/','30-day returns','')+'</div></div>' if kind=='urban' else ''
         word=('<span class="sp-brand">URBAN CLOTHES MARKET</span>' if kind=='urban' else '<span class="mark">JC</span><span>Jason TV<br><small>Marketplace</small></span>')
-        nav_items=[('/merch/','All Products'),('/merch/men/','Men'),('/merch/women/','Women'),('/merch/kids/','Kids & Babies'),('/merch/hoodies/','Hoodies'),('/merch/tees/','T-Shirts'),('/merch/hats/','Accessories'),('/merch/stickers/','Stickers'),('/books/','Books')] if kind=='urban' else [('/books/','Books'),('/merch/','Merchandise'),('/watch/','Watch')]
+        nav_items=[('/merch/','All Products'),('/merch/men/','Men'),('/merch/women/','Women'),('/merch/kids/','Kids & Babies'),('/merch/hoodies/','Hoodies'),('/merch/tees/','T-Shirts'),('/merch/hats/','Hats'),('/merch/stickers/','Stickers'),('/books/','Books')] if kind=='urban' else [('/books/','Books'),('/merch/','Merchandise'),('/watch/','Watch')]
         nav=''.join(self.link(h,t,'') for h,t in nav_items)
-        foot_sub='Custom Apparel, Accessories, Books &amp; Media · 30-Day Return Guarantee.' if kind=='urban' else 'Merchandise orders through Spreadshirt. Book orders through Amazon.'
+        foot_sub='Original graphic apparel and gifts, printed to order and shipped by Spreadshirt. Books by Jason Coleman on Amazon.' if kind=='urban' else 'Merchandise orders through Spreadshirt. Book orders through Amazon.'
         ld='' if not structured else '<script type="application/ld+json">'+compact(structured).replace('<','\\u003c')+'</script>'
         robots='noindex,follow' if self.preview or not index else 'index,follow,max-image-preview:large'
         ga=self.metadata.get('ga')
         tracking=(''.join(self.metadata.get('verify',[])) + ('<script async src="https://www.googletagmanager.com/gtag/js?id='+ga+'"></script><script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag("js",new Date());gtag("config","'+ga+'");</script>' if ga else '')) if not self.preview else ''
-        return f'''<!doctype html><html lang="en"><head><meta charset="utf-8"><base href="{self.base(path)}"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{esc(title)} | {esc(self.name)}</title><meta name="description" content="{esc(first_sentence(desc,175))}"><meta name="robots" content="{robots}"><link rel="canonical" href="{esc(canonical)}"><meta property="og:type" content="website"><meta property="og:title" content="{esc(title)}"><meta property="og:description" content="{esc(first_sentence(desc))}"><meta property="og:url" content="{esc(canonical)}">{('<meta property="og:image" content="'+esc(img)+'">') if img else ''}<link rel="stylesheet" href="{self.url('/assets/shop.css')}"><script defer src="{self.url('/assets/shop.js')}"></script>{ld}{tracking}</head><body class="{kind}"><a class="skip" href="{self.url(path)}#main">Skip to content</a>{promo}<header class="top"><div class="frame nav"><a class="wordmark" href="{self.url('/')}" aria-label="{esc(self.name)} home">{word}</a><nav class="navlinks" aria-label="Primary">{nav}{self.link('/search/','Search','searchlink')}</nav></div></header><main id="main" class="frame">{content}</main><footer class="foot"><div class="frame"><p><strong>{esc(self.name)}</strong><br>{foot_sub}</p><div class="lowernav">{self.link('/merch/','Browse merchandise')}{self.link('/books/','Browse books')}{self.link('/watch/','Videos and Shorts')}{self.link('/orders/','Order help')}{self.link('/privacy/','Privacy')}</div></div></footer></body></html>'''
+        return f'''<!doctype html><html lang="en"><head><meta charset="utf-8"><base href="{self.base(path)}"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{esc(title)} | {esc(self.name)}</title><meta name="description" content="{esc(first_sentence(desc,175))}"><meta name="robots" content="{robots}"><link rel="canonical" href="{esc(canonical)}"><meta property="og:type" content="website"><meta property="og:title" content="{esc(title)}"><meta property="og:description" content="{esc(first_sentence(desc))}"><meta property="og:url" content="{esc(canonical)}">{('<meta property="og:image" content="'+esc(img)+'">') if img else ''}<link rel="stylesheet" href="{self.url('/assets/shop.css')}"><script defer src="{self.url('/assets/shop.js')}"></script>{ld}{tracking}</head><body class="{kind}"><a class="skip" href="{self.url(path)}#main">Skip to content</a>{promo}<header class="top"><div class="frame nav"><a class="wordmark" href="{self.url('/')}" aria-label="{esc(self.name)} home">{word}</a><nav class="navlinks" aria-label="Primary">{nav}{self.link('/search/','Search','searchlink')}</nav></div></header><main id="main" class="frame">{content}</main><footer class="foot"><div class="frame"><p><strong>{esc(self.name)}</strong><br>{foot_sub}</p><div class="lowernav">{self.link('/merch/','Browse merchandise')}{self.link('/books/','Browse books')}{self.link('/watch/','Videos and Shorts')}{self.link('/about/','About')}{self.link('/shipping/','Shipping')}{self.link('/returns/','Returns')}{self.link('/contact/','Contact')}{self.link('/orders/','Order help')}{self.link('/privacy/','Privacy')}</div></div></footer></body></html>'''
     def page(self,path,title,desc,content,structured=None,canonical=None,index=True,img=None):
         body=self.render_page(path,title,desc,content,structured,canonical,index,img)
         self.queue_page(path,body);self.counts['pages']+=1
@@ -356,7 +365,9 @@ class Store:
         for d in ordered:
             if len(merch)>=24:break
             if d not in merch:merch.append(d)
-        featured=self.archive[:3]
+        linked={r['id'] for r in self.related}
+        featured=[v for v in self.archive if v['id'] in linked][:3] if self.target=='urban' else self.archive[:3]
+        if len(featured)<3:featured+=[v for v in self.archive if v not in featured][:3-len(featured)]
         shorts=[v for v in self.archive if v['kind']=='shorts'][:3]
 
         if self.target=='jason':
@@ -482,7 +493,7 @@ class Store:
             f'<span>{esc(bk["formats"][0]["format"])} · <a class="shoplink" href="{esc(amz(bk["asin"]))}" target="_blank" rel="noopener">Amazon ↗</a></span></div></div>'
             for bk in books
         )
-        mini_vids=[*featured[:2],*shorts[:2]]
+        mini_vids=featured[:4] if len(featured)>=4 else [*featured[:2],*shorts[:2]]
         vid_minis=''.join(
             f'<div class="mini-item"><a class="mini-vid-thumb" href="{esc(self.url("/watch/"+v["id"]+"/"))}"><img src="{esc(video_image(v["id"]))}" alt="{esc(v["title"])}" loading="lazy" decoding="async" width="84" height="48"></a>'
             f'<div class="mini-meta"><a class="mini-title" href="{esc(self.url("/watch/"+v["id"]+"/"))}">{esc(v["title"])}</a>'
@@ -622,7 +633,7 @@ class Store:
                 cta_i=self.shop_buy(o['url'],('Buy Now' if is_u else 'Choose options on Spreadshirt'),('btn btn-buy' if is_u else 'btn'))
                 note_i='Select your size, color, and shipping option on the product page.' if is_u else 'Spreadshirt shows the options, shipping and final price for this item before checkout.'
                 body='<div class="crumb">'+self.link('/merch/','Merchandise')+' / '+self.link('/merch/'+dk+'/',_DEPT_LABELS.get(dk,dk))+' / '+self.link(gp,g['design'])+'</div><section class="detail"><div><img class="product" src="'+esc(optimized(pic,850,950))+'" alt="'+esc(name)+'"></div><div><div class="kicker">'+esc(o['type'])+'</div><h1>'+esc(g['design'])+'</h1><p class="lede">'+esc(g['description'])+'</p><p class="itemprice">$'+esc(o['price'])+' USD</p>'+cta_i+'<p class="muted">'+note_i+'</p>'+self.link(gp,'All '+str(len(g['items']))+' styles for this design')+'</div></section>'
-                data=meta_obj('Product',name=name,sku=o['sku'],description=g['description'] or name,image=[pic],url=ORIGINS['urban']+path,brand={'@type':'Brand','name':'Urban Clothes Market'},offers={'@type':'Offer','price':o['price'],'priceCurrency':'USD','url':o['url'],'availability':'https://schema.org/InStock','seller':{'@type':'Organization','name':'Spreadshirt'}})
+                data=meta_obj('Product',name=name,sku=o['sku'],description=g['description'] or name,image=[pic],url=ORIGINS['urban']+path,brand={'@type':'Brand','name':'Urban Clothes Market'},offers={'@type':'Offer','price':o['price'],'priceCurrency':'USD','url':o['url'],'availability':'https://schema.org/InStock','seller':{'@type':'Organization','name':'Spreadshirt'},'hasMerchantReturnPolicy':RETURN_POLICY})
                 self.page(path,name,name+'. '+(g['description'] or 'Original graphic design by Urban Clothes Market.'),body,data,canonical=ORIGINS['urban']+path,img=pic)
         self.page('/books/','Books by Jason Coleman','Explore the complete collection shown on Jason Coleman’s Amazon author page, including novels, nonfiction and graphic novels.',self.heading('Books by Jason Coleman','Fantasy, science fiction, espionage and nonfiction. Select a title to find its available Amazon editions.')+self.cards(self.books,self.bookcard),canonical=ORIGINS['jason']+'/books/')
         for b in self.books:
@@ -634,6 +645,7 @@ class Store:
             data=meta_obj('Book',name=b['retailTitle'],author={'@type':'Person','name':'Jason Coleman'},image=b['image'],url=ORIGINS['jason']+path,workExample=[{'@type':'Book','name':f['format']+' edition','url':amz(f['asin'])} for f in b['formats']])
             self.page(path,b['title'],b['desc'] or (b['retailTitle']+' by Jason Coleman.'),body,data,canonical=ORIGINS['jason']+path,img=b['image'])
         self.page('/orders/','Order help','Find the seller that handled your book or merchandise order.',self.heading('Order help')+'<section class="guidecopy"><h2>Merchandise from Spreadshirt</h2><p class="lede">Open the order confirmation from Spreadshirt for shipment details and the order number. Spreadshirt’s help center handles questions about its products, orders and returns.</p>'+buy('https://service.spreadshirt.com/','Spreadshirt help','shoplink')+'<h2>Books from Amazon</h2><p class="lede">For a Kindle, print or audiobook purchase, use the Amazon account that placed the order. Amazon shows order status and the available support options there.</p>'+buy('https://www.amazon.com/gp/css/order-history','Amazon orders','shoplink')+'</section>')
+        self.trust_pages()
         self.page('/privacy/','Privacy and external services','How this site handles browsing and external checkout.',self.heading('Privacy and external services')+'<p class="lede">This catalog links to Amazon and Spreadshirt for purchases. Payment information and shipping addresses are entered on the seller’s website. The storefront uses Google Analytics to measure visits and outbound clicks. Product images may load from the seller. Watch pages embed YouTube using its privacy-enhanced player. Those services receive the browser requests needed to display their content.</p>')
         self.build_video()
         sf=(
@@ -659,9 +671,13 @@ class Store:
         self.write('/robots.txt',('User-agent: *\nDisallow: /\n' if self.preview else 'User-agent: *\nAllow: /\nSitemap: '+self.host+'/sitemap.xml\n'))
         if self.target=='jason' and not self.preview:
             self.write('/robots.txt','User-agent: *\nAllow: /\nSitemap: '+self.host+'/sitemap.xml\nSitemap: '+self.host+'/video-sitemap.xml\n')
-        unique_urls=sorted(set(self.urls))
+        unique_urls=sorted(u for u in set(self.urls) if '/merch/item/' not in u)
         if len(unique_urls)<=48000:
-            self.write('/sitemap.xml','<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+''.join('<url><loc>'+xml_escape(u)+'</loc></url>' for u in unique_urls)+'</urlset>')
+            urlset='<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+''.join('<url><loc>'+xml_escape(u)+'</loc></url>' for u in unique_urls)+'</urlset>'
+            self.write('/sitemap.xml',urlset)
+            # Earlier builds split the sitemap into these two files, and Search Console may still request them.
+            self.write('/sitemap-catalog-1.xml',urlset)
+            self.write('/sitemap-catalog-2.xml','<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"></urlset>')
         else:
             sm_parts=batches(unique_urls,45000);sm_idx=[]
             for idx,chunk in enumerate(sm_parts,1):
@@ -671,6 +687,29 @@ class Store:
             self.write('/sitemap.xml','<?xml version="1.0" encoding="UTF-8"?><sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+''.join(sm_idx)+'</sitemapindex>')
         self.write('/release.json',json.dumps({'domain':urlsplit(self.host).hostname,'catalogSha256':self.verification['catalogSha256'],'merchandise':len(self.skus),'designs':len(self.designs),'books':len(self.books),'amazonEditions':sum(len(b['formats']) for b in self.books),'youtubeUploads':len(self.archive)},indent=2))
         self.write('/.nojekyll',''); print(self.target,dict(self.counts),'indexable URLs',len(unique_urls),flush=True)
+    def trust_pages(self):
+        n_items=f'{len(self.skus):,}';n_designs=len(self.designs);n_books=len(self.books)
+        svc=buy('https://service.spreadshirt.com/','Spreadshirt help center','shoplink')
+        ret=buy(SPREADSHIRT_RETURNS,'Spreadshirt returns and exchanges','shoplink')
+        intro=('Urban Clothes Market is Jason Coleman’s shop for original graphic designs: ' if self.target=='urban' else 'Jason TV Marketplace is the home of Jason Coleman’s books, videos and Urban Clothes Market designs. The merchandise collection has ')
+        about=('<section class="guidecopy"><p class="lede">'+intro+str(n_designs)+' designs on '+n_items+' products, from T-shirts and hoodies to hats, mugs, stickers and posters.</p>'
+            '<h2>How an order works</h2><p>Each product is printed when you order it. Spreadshirt, our print and checkout partner, takes payment, prints the item, ships it and handles returns. The Buy button on every product opens that exact item on Spreadshirt, where you choose the size and color and see the final price and delivery options before you pay.</p>'
+            '<h2>Books and videos</h2><p>Jason Coleman also writes fantasy, science fiction, espionage and nonfiction. All '+str(n_books)+' titles are sold on Amazon, and the '+self.link('/books/','book pages')+' link to each edition. Trailers and stories are in the '+self.link('/watch/','Jason TV video archive')+'.</p>'
+            '<div class="actions">'+self.link('/merch/','Shop the collection','btn')+self.link('/books/','Browse books','btn')+'</div></section>')
+        self.page('/about/','About '+self.name,'Who makes these designs, how orders are printed and shipped, and where to find Jason Coleman’s books.',self.heading('About '+self.name)+about,meta_obj('AboutPage',name='About '+self.name,url=self.host+'/about/'))
+        ship=('<section class="guidecopy"><p class="lede">Every merchandise order is printed to order and shipped by Spreadshirt. The shipping methods, cost and estimated delivery date for your address appear in the Spreadshirt checkout before you pay.</p>'
+            '<h2>Tracking your order</h2><p>Spreadshirt emails an order confirmation, and a shipping notice once the order leaves the print facility. Use that email or your Spreadshirt account to follow the package.</p>'
+            '<h2>Books</h2><p>Print books ship from Amazon, and Kindle editions are delivered to your Amazon account. Amazon shows delivery options for each edition.</p>'+svc+'</section>')
+        self.page('/shipping/','Shipping and delivery','How merchandise orders are printed and shipped by Spreadshirt, and where to see delivery options and tracking.',self.heading('Shipping and delivery')+ship)
+        rets=('<section class="guidecopy"><p class="lede">You can return or exchange merchandise within 30 days of receiving it. Spreadshirt handles every return for this shop.</p>'
+            '<h2>How to return an item</h2><p>Contact Spreadshirt’s service team before sending anything back, and have your order number ready. Spreadshirt offers an exchange for a new product or a voucher, and a refund is possible as long as you did not customize the product yourself. Spreadshirt covers return shipping on orders of $40 or more. Returns are usually processed within 7 business days.</p>'
+            '<p class="muted">This is a summary of Spreadshirt’s policy. The current terms on Spreadshirt’s site apply to your order.</p>'+ret+
+            '<h2>Books</h2><p>Returns for print books and Kindle editions go through the Amazon account that placed the order.</p>'+buy('https://www.amazon.com/gp/css/order-history','Amazon orders','shoplink')+'</section>')
+        self.page('/returns/','Returns and exchanges','Return or exchange merchandise within 30 days of receiving it. Spreadshirt handles returns for this shop.',self.heading('Returns and exchanges','30 days from the day your order arrives.')+rets)
+        contact=('<section class="guidecopy"><h2>Questions about an order</h2><p class="lede">Spreadshirt processes every merchandise order, so its service team can see your order and help fastest with delivery, sizing, returns and exchanges.</p>'+svc+
+            '<h2>Books</h2><p>For a Kindle, paperback, hardcover or audiobook order, use the Amazon account that placed it.</p>'+buy('https://www.amazon.com/gp/css/order-history','Amazon orders','shoplink')+
+            '<h2>Everything else</h2><p>For questions about a design or the stories behind it, reach Jason Coleman through the Jason TV channel on YouTube.</p>'+buy(self.channel,'Jason TV on YouTube','shoplink')+'</section>')
+        self.page('/contact/','Contact','How to get help with a merchandise or book order and how to reach Jason Coleman.',self.heading('Contact')+contact,meta_obj('ContactPage',name='Contact '+self.name,url=self.host+'/contact/'))
     def build_video(self):
         groups=[('','Videos and Shorts',self.archive),('videos','Videos',[v for v in self.archive if v['kind']=='videos']),('shorts','YouTube Shorts',[v for v in self.archive if v['kind']=='shorts']),('streams','Livestreams',[v for v in self.archive if v['kind']=='streams'])]
         chips='<nav class="filters" aria-label="Video formats">'+''.join(self.link('/watch/'+(k+'/' if k else ''),t,'pill') for k,t,vs in groups if vs)+'</nav>'
