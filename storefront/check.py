@@ -19,6 +19,7 @@ def _parse_file(args):
  local_dests=[];book_urls=[];merch_urls=[];unexpected=[]
  for a in p.anchors:
   url=urljoin(base,a);u=urlsplit(url)
+  if u.scheme=='mailto':continue
   if u.netloc==domain:
    dest=unquote(u.path).lstrip('/');dest+='index.html' if not dest or dest.endswith('/') else ''
    local_dests.append(dest)
