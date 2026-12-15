@@ -37,6 +37,8 @@ _DEPT_LABELS=dict((k,l) for k,l,_ in [*DEPTS,*AUDIENCES])
 esc=lambda s:html.escape(str(s),quote=True)
 # Spreadshirt handles returns for merchandise: 30 days from receipt, sent back by mail.
 # Source: Spreadshirt help center, "Exchanges and Returns" (checked 2026-12-15).
+# Public contact address, approved by the owner on 2026-12-15.
+CONTACT_EMAIL='aaahoneydo@gmail.com'
 SPREADSHIRT_RETURNS='https://service.spreadshirt.com/hc/en-us/articles/115000984869-Exchanges-and-Returns'
 RETURN_POLICY={'@type':'MerchantReturnPolicy','applicableCountry':'US','returnPolicyCategory':'https://schema.org/MerchantReturnFiniteReturnWindow','merchantReturnDays':30,'returnMethod':'https://schema.org/ReturnByMail','merchantReturnLink':SPREADSHIRT_RETURNS}
 def compact(v):return json.dumps(v,ensure_ascii=False,separators=(',',':'))
@@ -708,7 +710,7 @@ class Store:
         self.page('/returns/','Returns and exchanges','Return or exchange merchandise within 30 days of receiving it. Spreadshirt handles returns for this shop.',self.heading('Returns and exchanges','30 days from the day your order arrives.')+rets)
         contact=('<section class="guidecopy"><h2>Questions about an order</h2><p class="lede">Spreadshirt processes every merchandise order, so its service team can see your order and help fastest with delivery, sizing, returns and exchanges.</p>'+svc+
             '<h2>Books</h2><p>For a Kindle, paperback, hardcover or audiobook order, use the Amazon account that placed it.</p>'+buy('https://www.amazon.com/gp/css/order-history','Amazon orders','shoplink')+
-            '<h2>Everything else</h2><p>For questions about a design or the stories behind it, reach Jason Coleman through the Jason TV channel on YouTube.</p>'+buy(self.channel,'Jason TV on YouTube','shoplink')+'</section>')
+            '<h2>Everything else</h2><p>For questions about a design, a custom request or the stories behind the books, email Jason Coleman at <a class="shoplink" href="mailto:'+CONTACT_EMAIL+'">'+CONTACT_EMAIL+'</a>. Jason also posts on the Jason TV channel on YouTube.</p>'+buy(self.channel,'Jason TV on YouTube','shoplink')+'</section>')
         self.page('/contact/','Contact','How to get help with a merchandise or book order and how to reach Jason Coleman.',self.heading('Contact')+contact,meta_obj('ContactPage',name='Contact '+self.name,url=self.host+'/contact/'))
     def build_video(self):
         groups=[('','Videos and Shorts',self.archive),('videos','Videos',[v for v in self.archive if v['kind']=='videos']),('shorts','YouTube Shorts',[v for v in self.archive if v['kind']=='shorts']),('streams','Livestreams',[v for v in self.archive if v['kind']=='streams'])]
