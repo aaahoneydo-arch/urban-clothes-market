@@ -3,6 +3,7 @@ import argparse,collections,concurrent.futures,gzip,html,json,os,re,shutil
 from pathlib import Path
 from urllib.parse import quote,urlencode,urlsplit,parse_qs
 from xml.sax.saxutils import escape as xml_escape
+from theme_collections import build_theme_collections, homepage_tile_row, pets_first_key
 
 SRC=Path(__file__).resolve().parent
 ORIGINS={'urban':'https://urbanclothesmarket.com','jason':'https://jasontvmarketplace.com'}
@@ -142,7 +143,7 @@ class Store:
         kind=self.target
         promo='<div class="sp-promo"><div class="frame">Original designs · Printed to order by Spreadshirt · '+self.link('/returns/','30-day returns','')+'</div></div>' if kind=='urban' else ''
         word=('<span class="sp-brand">URBAN CLOTHES MARKET</span>' if kind=='urban' else '<span class="mark">JC</span><span>Jason TV<br><small>Marketplace</small></span>')
-        nav_items=[('/merch/','All Products'),('/merch/new/','New'),('/merch/men/','Men'),('/merch/women/','Women'),('/merch/kids/','Kids & Babies'),('/merch/hoodies/','Hoodies'),('/merch/tees/','T-Shirts'),('/merch/hats/','Hats'),('/merch/stickers/','Stickers'),('/books/','Books')] if kind=='urban' else [('/books/','Books'),('/merch/','Merchandise'),('/merch/new/','New designs'),('/watch/','Watch')]
+        nav_items=[('/merch/','All Products'),('/collections/','Collections'),('/merch/new/','New'),('/merch/men/','Men'),('/merch/women/','Women'),('/merch/kids/','Kids & Babies'),('/merch/hoodies/','Hoodies'),('/merch/tees/','T-Shirts'),('/merch/hats/','Hats'),('/merch/stickers/','Stickers'),('/books/','Books')] if kind=='urban' else [('/books/','Books'),('/merch/','Merchandise'),('/collections/','Collections'),('/merch/new/','New designs'),('/watch/','Watch')]
         nav=''.join(self.link(h,t,'') for h,t in nav_items)
         foot_sub='Original graphic apparel and gifts, printed to order and shipped by Spreadshirt. Books by Jason Coleman on Amazon.' if kind=='urban' else 'Merchandise orders through Spreadshirt. Book orders through Amazon.'
         ld='' if not structured else '<script type="application/ld+json">'+compact(structured).replace('<','\\u003c')+'</script>'
@@ -420,7 +421,7 @@ class Store:
                 +self.link('/merch/home/','Home & Aprons','pill')
                 +'</div></section>'
             )
-            sections=[self.shelf('Explore the books',self.cards(books,self.bookcard),'/books/','All books →'),home_search,self.shelf('From Urban Clothes Market',self.cards(merch[:4],self.designcard),'/merch/','All merchandise →'),self.shop_new_shelf()]
+            sections=[self.shelf('Explore the books',self.cards(books,self.bookcard),'/books/','All books →'),home_search,homepage_tile_row(self),self.shelf('From Urban Clothes Market',self.cards(merch[:4],self.designcard),'/merch/','All merchandise →'),self.shop_new_shelf()]
             videos=self.shelf('Videos from Jason TV','<div class="videos">'+''.join(self.videoc(v) for v in featured)+'</div>','/watch/','Full video archive →')
             if shorts:videos+=self.shelf('YouTube Shorts','<div class="videos">'+''.join(self.videoc(v) for v in shorts)+'</div>','/watch/shorts/','All Shorts →')
             videos+='<section class="archive-browser" data-archive data-index="'+self.url('/assets/videos.json')+'" data-watch="'+self.url('/watch/')+'"><h3>Explore the full channel</h3><div class="archive-controls"><label>Format <select aria-label="Video format"><option value="">All uploads</option><option value="videos">Videos</option><option value="shorts">Shorts</option><option value="streams">Livestreams</option></select></label><input aria-label="Search channel videos" type="search" placeholder="Search video titles"><button class="btn" data-load>Browse all '+format(len(self.archive),',')+' uploads</button></div><div class="videos" data-archive-list></div><div class="pages" data-archive-nav hidden><button class="pill" data-back>Previous</button><span aria-live="polite" data-archive-status></span><button class="pill" data-next>Next</button></div></section>'
@@ -548,6 +549,7 @@ class Store:
             header_html
             +'<div data-static-catalog>'
             +tabs_section
+            +homepage_tile_row(self)
             +self.shop_new_shelf()
             +dept_dir_html
             +designs_showcase
@@ -620,7 +622,11 @@ class Store:
             if dept_pairs.get(k):all_cats.append((k,label,dept_pairs[k],True))
 
         for key,label,pairs,sort_items in all_cats:
-            if sort_items:pairs.sort(key=lambda pair:(pair[1]['sku'] not in self.detail_items,pair[1]['sku']!=pair[0]['primary'],pair[0]['design'],pair[1]['type']))
+            if sort_items:
+                if key=='accessories':
+                    pairs.sort(key=lambda pair:pets_first_key(self,pair))
+                else:
+                    pairs.sort(key=lambda pair:(pair[1]['sku'] not in self.detail_items,pair[1]['sku']!=pair[0]['primary'],pair[0]['design'],pair[1]['type']))
             base='/merch/'+(key+'/' if key else '');pages=batches(pairs,24);chips=make_chips(key)
             for i,items in enumerate(pages,1):
                 path=base if i==1 else base+'page/'+str(i)+'/'
@@ -672,6 +678,7 @@ class Store:
             data=meta_obj('Book',name=b['retailTitle'],author={'@type':'Person','name':'Jason Coleman'},image=b['image'],url=ORIGINS['jason']+path,workExample=[{'@type':'Book','name':f['format']+' edition','url':amz(f['asin'])} for f in b['formats']])
             self.page(path,b['title'],b['desc'] or (b['retailTitle']+' by Jason Coleman.'),body,data,canonical=ORIGINS['jason']+path,img=b['image'])
         self.page('/orders/','Order help','Find the seller that handled your book or merchandise order.',self.heading('Order help')+'<section class="guidecopy"><h2>Merchandise from Spreadshirt</h2><p class="lede">Open the order confirmation from Spreadshirt for shipment details and the order number. Spreadshirt’s help center handles questions about its products, orders and returns.</p>'+buy('https://service.spreadshirt.com/','Spreadshirt help','shoplink')+'<h2>Books from Amazon</h2><p class="lede">For a Kindle, print or audiobook purchase, use the Amazon account that placed the order. Amazon shows order status and the available support options there.</p>'+buy('https://www.amazon.com/gp/css/order-history','Amazon orders','shoplink')+'</section>')
+        build_theme_collections(self)
         self.trust_pages()
         self.shop_new_page()
         self.page('/privacy/','Privacy and external services','How this site handles browsing and external checkout.',self.heading('Privacy and external services')+'<p class="lede">This catalog links to Amazon and Spreadshirt for purchases. Payment information and shipping addresses are entered on the seller’s website. The storefront uses Google Analytics to measure visits and outbound clicks. Product images may load from the seller. Watch pages embed YouTube using its privacy-enhanced player. Those services receive the browser requests needed to display their content.</p>')
