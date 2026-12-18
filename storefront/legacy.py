@@ -121,8 +121,6 @@ def install(store,old):
         if re.fullmatch(r'(?:google[a-z\d]+|[a-f0-9]{24,64})\.txt',f.name,re.I):shutil.copy2(f,store.out/f.name)
     for n in ['favicon.ico','favicon.svg','apple-touch-icon.png','apple-touch-icon-precomposed.png','BingSiteAuth.xml']:
         if (old/n).is_file():shutil.copy2(old/n,store.out/n)
-    for f in old.glob('sitemap*.xml'):
-        if f.name!='sitemap.xml' and 'merchant' not in f.name:shutil.copy2(store.out/'sitemap.xml',store.out/f.name)
     if (old/'sw.js').exists():
         (store.out/'sw.js').write_text("self.addEventListener('install', e => e.waitUntil(self.skipWaiting()));\nself.addEventListener('activate', e => e.waitUntil((async()=>{for(const n of await caches.keys())if(n.startsWith('jasontv-storefront-'))await caches.delete(n);await self.clients.claim();await self.registration.unregister();})()));\n")
     if (old/'app.js').exists():

@@ -703,9 +703,6 @@ class Store:
         if len(unique_urls)<=48000:
             urlset='<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+''.join('<url><loc>'+xml_escape(u)+'</loc></url>' for u in unique_urls)+'</urlset>'
             self.write('/sitemap.xml',urlset)
-            # Earlier builds split the sitemap into these two files, and Search Console may still request them.
-            self.write('/sitemap-catalog-1.xml',urlset)
-            self.write('/sitemap-catalog-2.xml','<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"></urlset>')
         else:
             sm_parts=batches(unique_urls,45000);sm_idx=[]
             for idx,chunk in enumerate(sm_parts,1):
