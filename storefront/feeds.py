@@ -27,7 +27,7 @@ def write_feeds(store,old):
     xml=('<?xml version="1.0" encoding="UTF-8"?><rss version="2.0" xmlns:g="http://base.google.com/ns/1.0"><channel><title>Urban Clothes Market on Spreadshirt</title><link>https://urbanclothesmarket.com/</link><description>Verified merchandise with matching seller imagery.</description>'+items+'</channel></rss>').encode()
     buf=io.StringIO(newline='');w=csv.DictWriter(buf,fieldnames=fields,delimiter='\t',lineterminator='\n');w.writeheader();w.writerows(rows)
     for f in ['google-merchant-spreadshop-all-products.xml','google-merchant-spreadshop-all-products.xml.gz','google-merchant-feed.xml.gz']:
-        if f.startswith('google-merchant-spreadshop') or (Path(old)/f).is_file():(store.out/f).write_bytes(gzip.compress(xml,mtime=0) if f.endswith('.gz') else xml)
+        if f.startswith('google-merchant-spreadshop') or f=='google-merchant-feed.xml.gz' or (Path(old)/f).is_file():(store.out/f).write_bytes(gzip.compress(xml,mtime=0) if f.endswith('.gz') else xml)
     for f in ['bing-merchant-spreadshop-all-products.tsv','microsoft-merchant-feed.tsv','bing-merchant-ucm-master.tsv']:
-        if f.startswith('bing-merchant-spreadshop') or (Path(old)/f).is_file():(store.out/f).write_text(buf.getvalue(),encoding='utf-8')
+        if f.startswith('bing-merchant-spreadshop') or f=='microsoft-merchant-feed.tsv' or (Path(old)/f).is_file():(store.out/f).write_text(buf.getvalue(),encoding='utf-8')
     print('Matching merchandise feed rows:',len(rows))
