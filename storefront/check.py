@@ -20,14 +20,14 @@ def _parse_file(args):
  local_dests=[];book_urls=[];merch_urls=[];shop_urls=[];unexpected=[]
  for a in p.anchors:
   url=urljoin(base,a);u=urlsplit(url)
-  if u.scheme=='mailto':continue
+  if u.scheme in ('mailto','tel'):continue
   if u.netloc==domain:
    dest=unquote(u.path).lstrip('/');dest+='index.html' if not dest or dest.endswith('/') else ''
    local_dests.append(dest)
   elif u.netloc=='www.amazon.com' and u.path.startswith('/dp/'):book_urls.append(url)
   elif u.netloc=='www.spreadshirt.com':merch_urls.append(url)
   elif u.netloc==SHOP_HOST:shop_urls.append(url)
-  elif u.netloc in ['www.youtube.com','youtube.com','www.amazon.com','service.spreadshirt.com','urbanclothesmarket.com','jasontvmarketplace.com']:pass
+  elif u.netloc in ['www.youtube.com','youtube.com','www.amazon.com','service.spreadshirt.com','help.spreadshirt.com','urbanclothesmarket.com','jasontvmarketplace.com']:pass
   else:unexpected.append(url)
  return page,p.title,local_dests,book_urls,merch_urls,shop_urls,unexpected
 def run(folder,src,domain):
@@ -39,7 +39,7 @@ def run(folder,src,domain):
  shop_seen=set()
  def shop_ok(url):
   u=urlsplit(url)
-  if u.path in ['','/'] and not u.query:return True
+  if u.path in ['','/','/imprint'] and not u.query:return True
   q=parse_qs(u.query);key=(u.path.rsplit('-A',1)[-1],q.get('sellable',[''])[0],q.get('appearance',[''])[0])
   if key in shop_designs:shop_seen.add(key);return True
   return False

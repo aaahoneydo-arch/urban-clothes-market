@@ -52,3 +52,12 @@ body.urban{--ink:#222222;--paper:#ffffff;--edge:#e5e5e5;--accent:#00b2a5;--soft:
 .urban [role="tab"][aria-selected="true"]::after{border-block-end:3px solid #00b2a5}
 .urban .detail img.product{background:#f5f5f5;border-radius:6px}
 .urban .foot{background:#f8f8f8;border-top:1px solid #e5e5e5}
+.trustpage{margin-top:24px;padding-top:24px;max-width:70ch}
+.trustpage h2{font-size:clamp(21px,2.2vw,28px);margin:32px 0 12px;letter-spacing:-.02em}
+.trustpage h2:first-child{margin-top:0}
+.trustpage p,.trustpage li{font-size:15.5px;line-height:1.68;color:var(--ink)}
+.trustpage p{margin:0 0 14px;max-width:68ch}
+.trustpage ul,.trustpage ol{margin:0 0 18px;padding-left:22px}
+.trustpage li{margin-bottom:8px}
+.trustpage .shoplink,.trustpage p a{text-decoration:underline;text-underline-offset:3px;font-weight:650;overflow-wrap:anywhere}
+.trustpage .actions{margin-top:20px}

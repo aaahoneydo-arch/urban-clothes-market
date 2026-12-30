@@ -60,8 +60,8 @@
       const pic = document.createElement('a');
       pic.className = 'picture';
       pic.href = buyUrl;
-      if (!isUrban) { pic.target = '_blank'; pic.rel = 'noopener'; }
-      pic.setAttribute('aria-label', 'Shop ' + d[2] + ' ' + t[0] + (isUrban ? '' : ' on Spreadshirt'));
+      pic.target = '_blank'; pic.rel = 'noopener';
+      pic.setAttribute('aria-label', 'View ' + d[2] + ' ' + t[0] + ' on Spreadshirt Marketplace');
       const img = document.createElement('img');
       img.src = vImg;
       img.alt = d[2] + ' on ' + t[0];
@@ -75,8 +75,8 @@
         const thumbWrap = document.createElement('a');
         thumbWrap.className = 'picture stylethumb';
         thumbWrap.href = buyUrl;
-        if (!isUrban) { thumbWrap.target = '_blank'; thumbWrap.rel = 'noopener'; }
-        thumbWrap.title = isUrban ? ('Design preview — click to view ' + t[0] + ' colors & sizes') : ('Design artwork preview — click to view exact ' + t[0] + ' mockup on Spreadshirt');
+        thumbWrap.target = '_blank'; thumbWrap.rel = 'noopener';
+        thumbWrap.title = 'Design artwork preview — click to view exact ' + t[0] + ' mockup on Spreadshirt Marketplace';
         const img = document.createElement('img');
         img.src = dImg;
         img.alt = d[2] + ' artwork preview';
@@ -94,7 +94,7 @@
     const h3 = document.createElement('h3');
     const aTitle = document.createElement('a');
     aTitle.href = buyUrl;
-    if (!isUrban) { aTitle.target = '_blank'; aTitle.rel = 'noopener'; }
+    aTitle.target = '_blank'; aTitle.rel = 'noopener';
     aTitle.textContent = d[2];
     h3.append(aTitle);
 
@@ -108,8 +108,8 @@
     const buy = document.createElement('a');
     buy.className = 'btn btn-buy';
     buy.href = buyUrl;
-    if (!isUrban) { buy.target = '_blank'; buy.rel = 'noopener'; }
-    buy.textContent = isUrban ? 'Buy Now' : 'Buy on Spreadshirt ↗';
+    buy.target = '_blank'; buy.rel = 'noopener';
+    buy.textContent = isUrban ? 'View on Spreadshirt ↗' : 'Buy on Spreadshirt ↗';
 
     const more = document.createElement('a');
     more.className = 'morestyles';
@@ -512,8 +512,8 @@ document.addEventListener('click', event => {
   const a = event.target.closest?.('a[href]');
   if (!a || typeof window.gtag !== 'function') return;
   const to = new URL(a.href);
-  if (to.hostname === 'www.amazon.com' || to.hostname === 'www.spreadshirt.com') {
-    window.gtag('event', 'seller_product_click', { seller: to.hostname === 'www.amazon.com' ? 'Amazon' : 'Spreadshirt', item_url: to.origin + to.pathname + to.search });
+  if (to.hostname === 'www.amazon.com' || to.hostname === 'www.spreadshirt.com' || to.hostname === 'urbanclothesmarket.myspreadshop.com') {
+    window.gtag('event', 'seller_product_click', { seller: to.hostname === 'www.amazon.com' ? 'Amazon' : (to.hostname === 'urbanclothesmarket.myspreadshop.com' ? 'Spreadshop' : 'Spreadshirt'), item_url: to.origin + to.pathname + to.search });
   } else if (to.hostname === 'www.youtube.com') {
     window.gtag('event', 'channel_video_click', { video_url: to.href });
   }

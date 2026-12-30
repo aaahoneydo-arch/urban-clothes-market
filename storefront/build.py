@@ -36,13 +36,16 @@ _DEPT_RX=[(k,l,re.compile(p,re.I)) for k,l,p in DEPTS]
 _DEPT_LABELS=dict((k,l) for k,l,_ in [*DEPTS,*AUDIENCES])
 
 esc=lambda s:html.escape(str(s),quote=True)
-# Spreadshirt handles returns for merchandise: 30 days from receipt, sent back by mail.
-# Source: Spreadshirt help center, "Exchanges and Returns" (checked 2026-12-15).
-# Public contact address, approved by the owner on 2026-12-15.
+# Spreadshop handles returns for merchandise: 30 days from receipt, sent back by mail.
+# Public contact address, approved by the owner on 2026-12-30.
 CONTACT_EMAIL='aaahoneydo@gmail.com'
-SPREADSHIRT_RETURNS='https://service.spreadshirt.com/hc/en-us/articles/115000984869-Exchanges-and-Returns'
 SPREADSHOP='https://urbanclothesmarket.myspreadshop.com'
-RETURN_POLICY={'@type':'MerchantReturnPolicy','applicableCountry':'US','returnPolicyCategory':'https://schema.org/MerchantReturnFiniteReturnWindow','merchantReturnDays':30,'returnMethod':'https://schema.org/ReturnByMail','merchantReturnLink':SPREADSHIRT_RETURNS}
+SPREADSHOP_RETURNS='https://service.spreadshirt.com/hc/en-us/articles/115000984869?shop_name=urbanclothesmarket&shop_id=2047529&platform=na'
+SPREADSHOP_RETURNS_HELP='https://help.spreadshirt.com/hc/en-us/articles/207165559-Exchanges-and-Returns'
+SPREADSHOP_PRIVACY='https://service.spreadshirt.com/hc/en-us/articles/115000978409?shop_name=urbanclothesmarket&shop_id=2047529&platform=na'
+SPREADSHOP_TERMS='https://service.spreadshirt.com/hc/en-us/articles/115000991325?shop_name=urbanclothesmarket&shop_id=2047529&platform=na'
+SPREADSHOP_IMPRINT='https://urbanclothesmarket.myspreadshop.com/imprint'
+RETURN_POLICY={'@type':'MerchantReturnPolicy','applicableCountry':'US','returnPolicyCategory':'https://schema.org/MerchantReturnFiniteReturnWindow','merchantReturnDays':30,'returnMethod':'https://schema.org/ReturnByMail','merchantReturnLink':SPREADSHOP_RETURNS}
 def compact(v):return json.dumps(v,ensure_ascii=False,separators=(',',':'))
 def slug(v):return re.sub(r'[^a-z0-9]+','-',str(v).lower()).strip('-')[:75]
 def spr_slug(s):
@@ -133,24 +136,22 @@ class Store:
             list(pool.map(_write_html,self._pending,chunksize=64))
         self._pending.clear()
     def link(self,path,text,cl='textlink'):return f'<a class="{cl}" href="{esc(self.url(path))}">{esc(text)}</a>'
-    def shop_buy(self,url,label='Buy Now',css='btn btn-buy'):
-        if self.target=='urban':
-            return '<a class="'+css+'" href="'+esc(url)+'">'+esc(label)+'</a>'
-        return buy(url,label if label!='Buy Now' else 'Buy on Spreadshirt',css)
+    def shop_buy(self,url,label='View on Spreadshirt',css='btn btn-buy'):
+        return buy(url,label,css)
     def render_page(self,path,title,desc,content,structured=None,canonical=None,index=True,img=None):
         canonical=canonical or self.host+path
         if index and canonical==self.host+path:self.urls.append(canonical)
         kind=self.target
-        promo='<div class="sp-promo"><div class="frame">Original designs · Printed to order by Spreadshirt · '+self.link('/returns/','30-day returns','')+'</div></div>' if kind=='urban' else ''
+        promo='<div class="sp-promo"><div class="frame">Original designs · Printed to order by Spreadshop · '+self.link('/returns/','30-day returns','')+'</div></div>' if kind=='urban' else ''
         word=('<span class="sp-brand">URBAN CLOTHES MARKET</span>' if kind=='urban' else '<span class="mark">JC</span><span>Jason TV<br><small>Marketplace</small></span>')
         nav_items=[('/merch/','All Products'),('/collections/','Collections'),('/merch/new/','New'),('/merch/men/','Men'),('/merch/women/','Women'),('/merch/kids/','Kids & Babies'),('/merch/hoodies/','Hoodies'),('/merch/tees/','T-Shirts'),('/merch/hats/','Hats'),('/merch/stickers/','Stickers'),('/books/','Books')] if kind=='urban' else [('/books/','Books'),('/merch/','Merchandise'),('/collections/','Collections'),('/merch/new/','New designs'),('/watch/','Watch')]
         nav=''.join(self.link(h,t,'') for h,t in nav_items)
-        foot_sub='Original graphic apparel and gifts, printed to order and shipped by Spreadshirt. Books by Jason Coleman on Amazon.' if kind=='urban' else 'Merchandise orders through Spreadshirt. Book orders through Amazon.'
+        foot_sub='Original graphic apparel and gifts, printed to order and shipped by Spreadshop. Books by Jason Coleman on Amazon.' if kind=='urban' else 'Merchandise orders through Spreadshop & Spreadshirt. Book orders through Amazon.'
         ld='' if not structured else '<script type="application/ld+json">'+compact(structured).replace('<','\\u003c')+'</script>'
         robots='noindex,follow' if self.preview or not index else 'index,follow,max-image-preview:large'
         ga=self.metadata.get('ga')
         tracking=(''.join(self.metadata.get('verify',[])) + ('<script async src="https://www.googletagmanager.com/gtag/js?id='+ga+'"></script><script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag("js",new Date());gtag("config","'+ga+'");</script>' if ga else '')) if not self.preview else ''
-        return f'''<!doctype html><html lang="en"><head><meta charset="utf-8"><base href="{self.base(path)}"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{esc(title)} | {esc(self.name)}</title><meta name="description" content="{esc(first_sentence(desc,175))}"><meta name="robots" content="{robots}"><link rel="canonical" href="{esc(canonical)}"><meta property="og:type" content="website"><meta property="og:title" content="{esc(title)}"><meta property="og:description" content="{esc(first_sentence(desc))}"><meta property="og:url" content="{esc(canonical)}">{('<meta property="og:image" content="'+esc(img)+'">') if img else ''}<link rel="stylesheet" href="{self.url('/assets/shop.css')}"><script defer src="{self.url('/assets/shop.js')}"></script>{ld}{tracking}</head><body class="{kind}"><a class="skip" href="{self.url(path)}#main">Skip to content</a>{promo}<header class="top"><div class="frame nav"><a class="wordmark" href="{self.url('/')}" aria-label="{esc(self.name)} home">{word}</a><nav class="navlinks" aria-label="Primary">{nav}{self.link('/search/','Search','searchlink')}</nav></div></header><main id="main" class="frame">{content}</main><footer class="foot"><div class="frame"><p><strong>{esc(self.name)}</strong><br>{foot_sub}</p><div class="lowernav">{self.link('/merch/','Browse merchandise')}{self.link('/books/','Browse books')}{self.link('/watch/','Videos and Shorts')}{self.link('/about/','About')}{self.link('/shipping/','Shipping')}{self.link('/returns/','Returns')}{self.link('/contact/','Contact')}{self.link('/orders/','Order help')}{self.link('/privacy/','Privacy')}</div></div></footer></body></html>'''
+        return f'''<!doctype html><html lang="en"><head><meta charset="utf-8"><base href="{self.base(path)}"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{esc(title)} | {esc(self.name)}</title><meta name="description" content="{esc(first_sentence(desc,175))}"><meta name="robots" content="{robots}"><link rel="canonical" href="{esc(canonical)}"><meta property="og:type" content="website"><meta property="og:title" content="{esc(title)}"><meta property="og:description" content="{esc(first_sentence(desc))}"><meta property="og:url" content="{esc(canonical)}">{('<meta property="og:image" content="'+esc(img)+'">') if img else ''}<link rel="stylesheet" href="{self.url('/assets/shop.css')}"><script defer src="{self.url('/assets/shop.js')}"></script>{ld}{tracking}</head><body class="{kind}"><a class="skip" href="{self.url(path)}#main">Skip to content</a>{promo}<header class="top"><div class="frame nav"><a class="wordmark" href="{self.url('/')}" aria-label="{esc(self.name)} home">{word}</a><nav class="navlinks" aria-label="Primary">{nav}{self.link('/search/','Search','searchlink')}</nav></div></header><main id="main" class="frame">{content}</main><footer class="foot"><div class="frame"><p><strong>{esc(self.name)}</strong><br>{foot_sub}</p><div class="lowernav">{self.link('/merch/','Browse merchandise')}{self.link('/books/','Browse books')}{self.link('/watch/','Videos and Shorts')}{self.link('/about/','About')}{self.link('/contact/','Contact')}{self.link('/returns/','Returns')}{self.link('/shipping/','Shipping')}{self.link('/orders/','Order help')}{self.link('/privacy-terms/','Privacy & Terms')}</div></div></footer></body></html>'''
     def page(self,path,title,desc,content,structured=None,canonical=None,index=True,img=None):
         body=self.render_page(path,title,desc,content,structured,canonical,index,img)
         self.queue_page(path,body);self.counts['pages']+=1
@@ -162,27 +163,27 @@ class Store:
         v=override or g['items'][0];url='/merch/design/'+g['slug']+'/'
         n_styles=len(g['items'])
         style_lbl='1 style →' if n_styles==1 else f'All {n_styles} styles →'
-        ext='' if self.target=='urban' else ' target="_blank" rel="noopener"'
-        buy_lbl='Buy Now' if self.target=='urban' else 'Buy on Spreadshirt'
-        # Direct Spreadshirt product checkout links on image, title, and primary button.
+        ext=' target="_blank" rel="noopener"'
+        buy_lbl='View on Spreadshirt'
+        # Direct Spreadshirt Marketplace product links on image, title, and primary button.
         image=picture(optimized(g['image'],560,700),g['design']+' on '+g['items'][0]['type'],early=early,low=low) if g['image'] else '<span class="unpictured">'+esc(g['design'])+'</span>'
         if override and override['sku']!=g['primary'] and not override.get('image'):
             return '<article class="card stylecard"><div class="tag">'+esc(_DEPT_LABELS.get(dept(override['type']),override['type']))+'</div><h3><a href="'+esc(override['url'])+'"'+ext+'>'+esc(g['design'])+'</a></h3><p>'+esc(override['type'])+'</p><p class="card-amount">$'+esc(override['price'])+' USD</p><div class="card-actions">'+self.shop_buy(override['url'],buy_lbl,'btn btn-buy')+self.link(url,style_lbl,'morestyles')+'</div></article>'
         if override and override.get('image'):image=picture(optimized(override['image'],560,700),g['design']+' on '+override['type'],early=early,low=low)
-        aria='Shop '+esc(g['design']+' '+v['type'])+('' if self.target=='urban' else ' on Spreadshirt')
+        aria='View '+esc(g['design']+' '+v['type'])+' on Spreadshirt Marketplace'
         return '<article class="card"><a class="picture" href="'+esc(v['url'])+'"'+ext+' aria-label="'+aria+'">'+image+'</a><div class="tag">'+esc(v['type'])+'</div><h3><a href="'+esc(v['url'])+'"'+ext+'>'+esc(g['design'])+'</a></h3><p class="card-amount">$'+esc(v['price'])+' USD</p><div class="card-actions">'+self.shop_buy(v['url'],buy_lbl,'btn btn-buy')+self.link(url,style_lbl,'morestyles')+'</div></article>'
     def shopcard(self,d,early=False):
         ext=' target="_blank" rel="noopener"'
         image=picture(optimized(d['image'],560,700),d['design']+' on '+d['type'],early=early)
-        lbl='Buy Now' if self.target=='urban' else 'Buy on the Spreadshop'
-        return '<article class="card"><a class="picture" href="'+esc(d['url'])+'"'+ext+' aria-label="Shop '+esc(d['design']+' '+d['type'])+' on the Spreadshop">'+image+'</a><div class="tag">'+esc(d['type'])+'</div><h3><a href="'+esc(d['url'])+'"'+ext+'>'+esc(d['design'])+'</a></h3><p class="card-amount">$'+esc(d['price'])+' USD</p><div class="card-actions">'+buy(d['url'],lbl,'btn btn-buy')+'</div></article>'
+        lbl='Buy Now'
+        return '<article class="card"><a class="picture" href="'+esc(d['url'])+'"'+ext+' aria-label="Buy '+esc(d['design']+' '+d['type'])+' on Spreadshop">'+image+'</a><div class="tag">'+esc(d['type'])+'</div><h3><a href="'+esc(d['url'])+'"'+ext+'>'+esc(d['design'])+'</a></h3><p class="card-amount">$'+esc(d['price'])+' USD</p><div class="card-actions">'+buy(d['url'],lbl,'btn btn-buy')+'</div></article>'
     def shop_new_shelf(self):
         if not self.shop_new:return ''
         return self.shelf('New designs on our Spreadshop','<div class="cards collection-grid">'+''.join(self.shopcard(d) for d in self.shop_new[:8])+'</div>','/merch/new/',f'All {len(self.shop_new)} new designs →')
     def shop_new_page(self):
         if not self.shop_new:return
-        intro=f'{len(self.shop_new)} of our newest designs, sold on the Urban Clothes Market Spreadshop. Each one opens on a Men\'s Premium Hoodie, and the Spreadshop lets you switch to other products and colors before you check out. Spreadshirt prints, ships and handles returns.'
-        items=[{'@type':'ListItem','position':n+1,'item':{'@type':'Product','name':d['design']+' '+d['type'],'sku':d['sellable'],'image':d['image'],'url':d['url'],'brand':{'@type':'Brand','name':'Urban Clothes Market'},'offers':{'@type':'Offer','price':d['price'],'priceCurrency':'USD','url':d['url'],'availability':'https://schema.org/InStock' if d.get('inStock') else 'https://schema.org/OutOfStock','seller':{'@type':'Organization','name':'Spreadshirt'},'hasMerchantReturnPolicy':RETURN_POLICY}}} for n,d in enumerate(self.shop_new)]
+        intro=f'{len(self.shop_new)} of our newest designs, sold on the Urban Clothes Market Spreadshop (urbanclothesmarket.myspreadshop.com). Each one opens on a Men\'s Premium Hoodie, and Spreadshop lets you switch to other products and colors before you check out. Spreadshop prints, ships and handles returns.'
+        items=[{'@type':'ListItem','position':n+1,'item':{'@type':'Product','name':d['design']+' '+d['type'],'sku':d['sellable'],'image':d['image'],'url':d['url'],'brand':{'@type':'Brand','name':'Urban Clothes Market'},'offers':{'@type':'Offer','price':d['price'],'priceCurrency':'USD','url':d['url'],'availability':'https://schema.org/InStock' if d.get('inStock') else 'https://schema.org/OutOfStock','seller':{'@type':'Organization','name':'Spreadshop'},'hasMerchantReturnPolicy':RETURN_POLICY}}} for n,d in enumerate(self.shop_new)]
         data=meta_obj('CollectionPage',name='New designs on our Spreadshop',url=self.host+'/merch/new/',mainEntity={'@type':'ItemList','numberOfItems':len(items),'itemListElement':items})
         body=self.heading('New designs on our Spreadshop',intro)+'<div class="cards collection-grid">'+''.join(self.shopcard(d,early=i<4) for i,d in enumerate(self.shop_new))+'</div><div class="actions">'+buy(SPREADSHOP+'/','Visit the full Spreadshop','btn')+self.link('/merch/','Browse all products','btn')+'</div>'
         self.page('/merch/new/','New designs on our Spreadshop',intro,body,data,img=self.shop_new[0]['image'])
@@ -646,13 +647,13 @@ class Store:
         for g in ordered:
             first=g['items'][0];path='/merch/design/'+g['slug']+'/'
             self.search.append([g['design'],'Design',self.url(path),' '.join(dict.fromkeys(o['type'] for o in g['items']))])
-            rows=''.join('<tr data-variant="'+esc(o['type'].lower())+'"><td>'+(self.link(self.itempath(o),o['type'],'shoplink') if o['sku'] in self.detail_items else esc(o['type']))+'</td><td>'+esc(_DEPT_LABELS.get(dept(o['type']),''))+'</td><td>$'+esc(o['price'])+'</td><td>'+self.shop_buy(o['url'],('Buy Now' if self.target=='urban' else 'View item'),'shoplink')+'</td></tr>' for o in g['items'])
+            rows=''.join('<tr data-variant="'+esc(o['type'].lower())+'"><td>'+(self.link(self.itempath(o),o['type'],'shoplink') if o['sku'] in self.detail_items else esc(o['type']))+'</td><td>'+esc(_DEPT_LABELS.get(dept(o['type']),''))+'</td><td>$'+esc(o['price'])+'</td><td>'+self.shop_buy(o['url'],'View item','shoplink')+'</td></tr>' for o in g['items'])
             is_u=(self.target=='urban')
             kicker_d='Urban Clothes Market · '+str(len(g['items']))+(' Styles' if is_u else ' Spreadshirt products')
-            cta_d=self.shop_buy(first['url'],('Buy Now — '+first['type'] if is_u else 'Shop '+first['type']),('btn btn-buy' if is_u else 'btn'))
-            note_d='Pictured on '+esc(first['type'])+('. Select your size and color on the product page.' if is_u else '. Spreadshirt shows the available options, size chart and checkout for this item.')
+            cta_d=self.shop_buy(first['url'],'View '+first['type']+' on Spreadshirt','btn')
+            note_d='Pictured on '+esc(first['type'])+'. Spreadshirt Marketplace shows current pricing, available options, size chart and checkout for this item. For direct Spreadshop storefront items, visit '+self.link('/merch/new/','New designs on our Spreadshop')+'.'
             body='<div class="crumb">'+self.link('/merch/','Merchandise')+' / '+esc(g['design'])+'</div><section class="detail"><div><img class="product" src="'+esc(optimized(g['image'],800,950))+'" alt="'+esc(g['design']+' on '+first['type'])+'"></div><div><div class="kicker">'+kicker_d+'</div><h1>'+esc(g['design'])+'</h1><p class="lede">'+esc(g['description'])+'</p>'+cta_d+'<p class="muted">'+note_d+'</p></div></section>'
-            col_hdr='Checkout' if is_u else 'Spreadshirt'
+            col_hdr='Spreadshirt'
             body+=self.shelf('Available styles','<label>Find a product type<br><input class="filterinput" data-variant-filter type="search" placeholder="Hoodie, shirt, mug, sticker…"></label><p class="muted" data-matches>'+str(len(g['items']))+' matching styles</p><table class="table"><thead><tr><th>Product</th><th>Category</th><th>USD</th><th>'+col_hdr+'</th></tr></thead><tbody>'+rows+'</tbody></table>')
             associated={r['id'] for r in self.related if r.get('design')==g['id']}
             dv=[v for v in self.archive if v['id'] in associated]
@@ -662,10 +663,9 @@ class Store:
             for o in g['items']:
                 if o['sku'] not in self.detail_items:continue
                 path=self.itempath(o);name=g['design']+' '+o['type'];pic=o.get('image') or g['image'];gp='/merch/design/'+g['slug']+'/';dk=dept(o['type'])
-                is_u=(self.target=='urban')
-                cta_i=self.shop_buy(o['url'],('Buy Now' if is_u else 'Choose options on Spreadshirt'),('btn btn-buy' if is_u else 'btn'))
-                note_i='Select your size, color, and shipping option on the product page.' if is_u else 'Spreadshirt shows the options, shipping and final price for this item before checkout.'
-                body='<div class="crumb">'+self.link('/merch/','Merchandise')+' / '+self.link('/merch/'+dk+'/',_DEPT_LABELS.get(dk,dk))+' / '+self.link(gp,g['design'])+'</div><section class="detail"><div><img class="product" src="'+esc(optimized(pic,850,950))+'" alt="'+esc(name)+'"></div><div><div class="kicker">'+esc(o['type'])+'</div><h1>'+esc(g['design'])+'</h1><p class="lede">'+esc(g['description'])+'</p><p class="itemprice">$'+esc(o['price'])+' USD</p>'+cta_i+'<p class="muted">'+note_i+'</p>'+self.link(gp,'All '+str(len(g['items']))+' styles for this design')+'</div></section>'
+                cta_i=self.shop_buy(o['url'],'View on Spreadshirt Marketplace','btn')
+                note_i='Catalog snapshot price ($'+esc(o['price'])+' USD). Spreadshirt Marketplace confirms live pricing, options, shipping and final total before checkout. For direct Spreadshop items, visit '+self.link('/merch/new/','New designs on our Spreadshop')+'.'
+                body='<div class="crumb">'+self.link('/merch/','Merchandise')+' / '+self.link('/merch/'+dk+'/',_DEPT_LABELS.get(dk,dk))+' / '+self.link(gp,g['design'])+'</div><section class="detail"><div><img class="product" src="'+esc(optimized(pic,850,950))+'" alt="'+esc(name)+'"></div><div><div class="kicker">'+esc(o['type'])+'</div><h1>'+esc(g['design'])+'</h1><p class="lede">'+esc(g['description'])+'</p><p class="itemprice">$'+esc(o['price'])+' USD <small class="muted">(snapshot)</small></p>'+cta_i+'<p class="muted">'+note_i+'</p>'+self.link(gp,'All '+str(len(g['items']))+' styles for this design')+'</div></section>'
                 data=meta_obj('Product',name=name,sku=o['sku'],description=g['description'] or name,image=[pic],url=ORIGINS['urban']+path,brand={'@type':'Brand','name':'Urban Clothes Market'},offers={'@type':'Offer','price':o['price'],'priceCurrency':'USD','url':o['url'],'availability':'https://schema.org/InStock','seller':{'@type':'Organization','name':'Spreadshirt'},'hasMerchantReturnPolicy':RETURN_POLICY})
                 self.page(path,name,name+'. '+(g['description'] or 'Original graphic design by Urban Clothes Market.'),body,data,canonical=ORIGINS['urban']+path,img=pic)
         self.page('/books/','Books by Jason Coleman','Explore the complete collection shown on Jason Coleman’s Amazon author page, including novels, nonfiction and graphic novels.',self.heading('Books by Jason Coleman','Fantasy, science fiction, espionage and nonfiction. Select a title to find its available Amazon editions.')+self.cards(self.books,self.bookcard),canonical=ORIGINS['jason']+'/books/')
@@ -677,11 +677,10 @@ class Store:
             if vids:body+=self.shelf('Watch the story','<div class="videos">'+''.join(self.videoc(v) for v in vids)+'</div>')
             data=meta_obj('Book',name=b['retailTitle'],author={'@type':'Person','name':'Jason Coleman'},image=b['image'],url=ORIGINS['jason']+path,workExample=[{'@type':'Book','name':f['format']+' edition','url':amz(f['asin'])} for f in b['formats']])
             self.page(path,b['title'],b['desc'] or (b['retailTitle']+' by Jason Coleman.'),body,data,canonical=ORIGINS['jason']+path,img=b['image'])
-        self.page('/orders/','Order help','Find the seller that handled your book or merchandise order.',self.heading('Order help')+'<section class="guidecopy"><h2>Merchandise from Spreadshirt</h2><p class="lede">Open the order confirmation from Spreadshirt for shipment details and the order number. Spreadshirt’s help center handles questions about its products, orders and returns.</p>'+buy('https://service.spreadshirt.com/','Spreadshirt help','shoplink')+'<h2>Books from Amazon</h2><p class="lede">For a Kindle, print or audiobook purchase, use the Amazon account that placed the order. Amazon shows order status and the available support options there.</p>'+buy('https://www.amazon.com/gp/css/order-history','Amazon orders','shoplink')+'</section>')
+        self.page('/orders/','Order help','Find the seller that handled your book or merchandise order.',self.heading('Order help')+'<section class="guidecopy trustpage"><h2>Merchandise from Spreadshop</h2><p class="lede">Open the order confirmation from Spreadshop for shipment details and the order number. Spreadshop’s help center handles questions about its products, orders, exchanges, and returns.</p><p>You can also contact Spreadshop’s service team at <a class="shoplink" href="mailto:service@spreadshirt.com">service@spreadshirt.com</a> or <a class="shoplink" href="tel:+18003810815">1-800-381-0815</a> (Mon–Fri, 8am–7pm ET).</p><div class="actions">'+buy(SPREADSHOP_RETURNS,'Spreadshop help & returns','shoplink')+buy(SPREADSHOP+'/','Visit Urban Clothes Market Spreadshop','shoplink')+'</div><h2>Books from Amazon</h2><p class="lede">For a Kindle, print or audiobook purchase, use the Amazon account that placed the order. Amazon shows order status and the available support options there.</p>'+buy('https://www.amazon.com/gp/css/order-history','Amazon orders','shoplink')+'</section>')
         build_theme_collections(self)
         self.trust_pages()
         self.shop_new_page()
-        self.page('/privacy/','Privacy and external services','How this site handles browsing and external checkout.',self.heading('Privacy and external services')+'<p class="lede">This catalog links to Amazon and Spreadshirt for purchases. Payment information and shipping addresses are entered on the seller’s website. The storefront uses Google Analytics to measure visits and outbound clicks. Product images may load from the seller. Watch pages embed YouTube using its privacy-enhanced player. Those services receive the browser requests needed to display their content.</p>')
         self.build_video()
         sf=(
             f'<form class="searchform" role="search">'
@@ -721,27 +720,87 @@ class Store:
         self.write('/.nojekyll',''); print(self.target,dict(self.counts),'indexable URLs',len(unique_urls),flush=True)
     def trust_pages(self):
         n_items=f'{len(self.skus):,}';n_designs=len(self.designs);n_books=len(self.books)
-        svc=buy('https://service.spreadshirt.com/','Spreadshirt help center','shoplink')
-        ret=buy(SPREADSHIRT_RETURNS,'Spreadshirt returns and exchanges','shoplink')
+        shop_home=buy(SPREADSHOP+'/','Visit our Spreadshop','shoplink')
+        ret_shop=buy(SPREADSHOP_RETURNS,'Spreadshop Exchanges and Returns (shop terms)','shoplink')
+        ret_help=buy(SPREADSHOP_RETURNS_HELP,'Spreadshop Exchanges and Returns help article','shoplink')
         intro=('Urban Clothes Market is Jason Coleman’s shop for original graphic designs: ' if self.target=='urban' else 'Jason TV Marketplace is the home of Jason Coleman’s books, videos and Urban Clothes Market designs. The merchandise collection has ')
-        about=('<section class="guidecopy"><p class="lede">'+intro+str(n_designs)+' designs on '+n_items+' products, from T-shirts and hoodies to hats, mugs, stickers and posters.</p>'
-            '<h2>How an order works</h2><p>Each product is printed when you order it. Spreadshirt, our print and checkout partner, takes payment, prints the item, ships it and handles returns. The Buy button on every product opens that exact item on Spreadshirt, where you choose the size and color and see the final price and delivery options before you pay.</p>'
+        about=('<section class="guidecopy trustpage"><p class="lede">'+intro+str(n_designs)+' designs on '+n_items+' products, from T-shirts and hoodies to hats, mugs, stickers and posters.</p>'
+            '<h2>How an order works</h2><p>Each product is printed when you order it. Spreadshop, our print and checkout partner, takes payment, prints the item, ships it and handles returns. Our newest collection opens directly on '+buy(SPREADSHOP+'/','urbanclothesmarket.myspreadshop.com','shoplink')+', where you choose the size and color and see the final price and delivery options before you pay.</p>'
             '<h2>Books and videos</h2><p>Jason Coleman also writes fantasy, science fiction, espionage and nonfiction. All '+str(n_books)+' titles are sold on Amazon, and the '+self.link('/books/','book pages')+' link to each edition. Trailers and stories are in the '+self.link('/watch/','Jason TV video archive')+'.</p>'
             '<div class="actions">'+self.link('/merch/','Shop the collection','btn')+self.link('/books/','Browse books','btn')+'</div></section>')
         self.page('/about/','About '+self.name,'Who makes these designs, how orders are printed and shipped, and where to find Jason Coleman’s books.',self.heading('About '+self.name)+about,meta_obj('AboutPage',name='About '+self.name,url=self.host+'/about/'))
-        ship=('<section class="guidecopy"><p class="lede">Every merchandise order is printed to order and shipped by Spreadshirt. The shipping methods, cost and estimated delivery date for your address appear in the Spreadshirt checkout before you pay.</p>'
-            '<h2>Tracking your order</h2><p>Spreadshirt emails an order confirmation, and a shipping notice once the order leaves the print facility. Use that email or your Spreadshirt account to follow the package.</p>'
-            '<h2>Books</h2><p>Print books ship from Amazon, and Kindle editions are delivered to your Amazon account. Amazon shows delivery options for each edition.</p>'+svc+'</section>')
-        self.page('/shipping/','Shipping and delivery','How merchandise orders are printed and shipped by Spreadshirt, and where to see delivery options and tracking.',self.heading('Shipping and delivery')+ship)
-        rets=('<section class="guidecopy"><p class="lede">You can return or exchange merchandise within 30 days of receiving it. Spreadshirt handles every return for this shop.</p>'
-            '<h2>How to return an item</h2><p>Contact Spreadshirt’s service team before sending anything back, and have your order number ready. Spreadshirt offers an exchange for a new product or a voucher, and a refund is possible as long as you did not customize the product yourself. Spreadshirt covers return shipping on orders of $40 or more. Returns are usually processed within 7 business days.</p>'
-            '<p class="muted">This is a summary of Spreadshirt’s policy. The current terms on Spreadshirt’s site apply to your order.</p>'+ret+
-            '<h2>Books</h2><p>Returns for print books and Kindle editions go through the Amazon account that placed the order.</p>'+buy('https://www.amazon.com/gp/css/order-history','Amazon orders','shoplink')+'</section>')
-        self.page('/returns/','Returns and exchanges','Return or exchange merchandise within 30 days of receiving it. Spreadshirt handles returns for this shop.',self.heading('Returns and exchanges','30 days from the day your order arrives.')+rets)
-        contact=('<section class="guidecopy"><h2>Questions about an order</h2><p class="lede">Spreadshirt processes every merchandise order, so its service team can see your order and help fastest with delivery, sizing, returns and exchanges.</p>'+svc+
-            '<h2>Books</h2><p>For a Kindle, paperback, hardcover or audiobook order, use the Amazon account that placed it.</p>'+buy('https://www.amazon.com/gp/css/order-history','Amazon orders','shoplink')+
-            '<h2>Everything else</h2><p>For questions about a design, a custom request or the stories behind the books, email Jason Coleman at <a class="shoplink" href="mailto:'+CONTACT_EMAIL+'">'+CONTACT_EMAIL+'</a>. Jason also posts on the Jason TV channel on YouTube.</p>'+buy(self.channel,'Jason TV on YouTube','shoplink')+'</section>')
-        self.page('/contact/','Contact','How to get help with a merchandise or book order and how to reach Jason Coleman.',self.heading('Contact')+contact,meta_obj('ContactPage',name='Contact '+self.name,url=self.host+'/contact/'))
+        contact=('<section class="guidecopy trustpage">'
+            '<p class="lede"><strong>Urban Clothes Market</strong></p>'
+            '<p>Thanks for stopping by. Urban Clothes Market is an online store, so there’s no shop counter to visit — but we’re easy to reach, and we’re glad to help.</p>'
+            '<h2>Questions about the store, a design, or anything else</h2>'
+            '<p>Email us any time at <a class="shoplink" href="mailto:'+CONTACT_EMAIL+'">'+CONTACT_EMAIL+'</a>.</p>'
+            '<p>We read every message and aim to reply within 1–2 business days. If your message is about an order you’ve already placed, including your order number (it’s in your order confirmation email) helps us help you faster.</p>'
+            '<h2>Questions about an order you’ve placed</h2>'
+            '<p>Every Urban Clothes Market order is printed to order and shipped by our fulfillment partner, <strong>Spreadshop</strong>, which also handles delivery, exchanges, and returns. For anything about a specific order — where it is, changing it, or sending something back — the fastest route is Spreadshop’s service team, which has your order details to hand:</p>'
+            '<ul><li>Start from the links in your shipping confirmation email, or</li>'
+            '<li>Contact Spreadshop’s service team at <a class="shoplink" href="mailto:service@spreadshirt.com">service@spreadshirt.com</a> or <a class="shoplink" href="tel:+18003810815">1-800-381-0815</a> (Mon–Fri, 8am–7pm ET).</li></ul>'
+            '<p>You’re welcome to email us first if you’re not sure where your question belongs — we’ll point you in the right direction.</p>'
+            '<div class="actions">'+self.link('/returns/','Returns and Exchanges','shoplink')+self.link('/shipping/','Shipping and Delivery','shoplink')+self.link('/privacy-terms/','Privacy and Terms','shoplink')+'</div>'
+            '</section>')
+        self.page('/contact/','Contact Us','How to reach Urban Clothes Market at aaahoneydo@gmail.com, or contact Spreadshop for order support.',self.heading('Contact Us')+contact,meta_obj('ContactPage',name='Contact Us | '+self.name,url=self.host+'/contact/'))
+        rets=('<section class="guidecopy trustpage">'
+            '<p class="lede">Every item at Urban Clothes Market is printed to order, especially for you, by our fulfillment partner <strong>Spreadshop</strong>. Because each piece is made for one customer, a returned item can’t go back on a shelf and be resold — but we still want you to be completely happy with what you ordered, so returns are simple and fair.</p>'
+            '<h2>If something doesn’t fit, or you just don’t love it</h2>'
+            '<p>You can return or exchange an item within <strong>30 days of receiving it</strong>. Items need to come back unworn, unwashed, and in their original condition. For items that aren’t customized, you can choose the option that suits you:</p>'
+            '<ul><li><strong>Exchange</strong> it for a new product (a different size, for example),</li>'
+            '<li>Take a <strong>voucher</strong> to use on your next order, or</li>'
+            '<li>Get a <strong>refund</strong> of the purchase price.</li></ul>'
+            '<p>Customized items can’t be refunded, because they were made to your own specification and can’t be resold.</p>'
+            '<h2>How to start a return</h2>'
+            '<p>Please always start your return through Spreadshop rather than posting items back on your own:</p>'
+            '<ol><li>Open your <strong>shipping confirmation email</strong>, or log in to your account.</li>'
+            '<li>Click <strong>“Return items.”</strong></li>'
+            '<li>Select a <strong>reason</strong> for the return, then choose your <strong>preferred solution</strong> — exchange, voucher, or refund.</li></ol>'
+            '<p>Returns are usually processed within <strong>7 business days</strong> of the returned item arriving back. In many cases Spreadshop can find a solution that doesn’t require you to send anything back at all — they’ll let you know when you start the return.</p>'
+            '<h2>Who pays for return shipping?</h2>'
+            '<p>If your order came to <strong>$40 or more</strong>, your return costs are covered. Whatever your order came to, please always register your return through the “Return items” button before posting anything back — that keeps the return matched to your order and handled correctly.</p>'
+            '<h2>Faulty, damaged, or misprinted items</h2>'
+            '<p>If your order arrives incorrect, faulty, damaged, or printed wrong, that’s on us, not you. You can return it, or ask for a <strong>free replacement</strong> — whichever suits you. Start the return the same way, through the “Return items” button in your shipping confirmation email, or email us at <a class="shoplink" href="mailto:'+CONTACT_EMAIL+'">'+CONTACT_EMAIL+'</a> with your order number and we’ll help you get it sorted. Nothing in this policy affects your legal rights, including your right of withdrawal and warranty claims.</p>'
+            '<h2>How refunds are issued</h2>'
+            '<p>Where you’ve chosen a refund, it goes back to the <strong>original payment method</strong> you used at checkout. The original shipping costs aren’t refundable. Returns are usually processed within <strong>7 business days</strong> of the item arriving back, and your refund follows from there.</p>'
+            '<h2>The terms that govern your order</h2>'
+            '<p>Your order is fulfilled by Spreadshop, and Spreadshop’s own current terms govern exchanges and returns for it. You can read them here: '+ret_shop+', '+ret_help+', and the returns information served on our shop itself ('+shop_home+'). If anything on this page and Spreadshop’s terms ever differ, Spreadshop’s terms are the ones that apply to your order.</p>'
+            '<h2>What happens to returned items?</h2>'
+            '<p>Returned items in new condition are donated to charitable causes, and items that can’t be donated are recycled — they never go in the bin.</p>'
+            '</section>')
+        self.page('/returns/','Returns and Exchanges','Return or exchange merchandise within 30 days of receiving it. Spreadshop handles exchanges, refunds, and returns for Urban Clothes Market.',self.heading('Returns and Exchanges','30 days from the day your order arrives.')+rets)
+        ship=('<section class="guidecopy trustpage">'
+            '<h2>Made to order, then shipped</h2>'
+            '<p class="lede">Nothing at Urban Clothes Market sits in a warehouse. Every item is <strong>printed to order by Spreadshop after you buy it</strong>, at Spreadshop’s production facility in Las Vegas, Nevada. Orders are processed within <strong>1 business day</strong> and ship with a tracking number. Spreadshop sends you an order confirmation by email, and a shipping notice with your tracking details when your order is on its way.</p>'
+            '<p>Because your items are made for you after you order, delivery time is production time plus transit time. The delivery times below are estimates — the exact delivery estimate and shipping cost for your address are always shown at checkout before you pay.</p>'
+            '<h2>Delivery options (United States — prices as of 30 December 2026)</h2>'
+            '<ul><li><strong>Standard delivery — $5.29</strong> (prices as of 30 December 2026) for a typical single item. Sent via USPS and generally arrives within <strong>3 to 6 business days</strong> after order processing. Tracking is included, and Saturday delivery is available on this service.</li>'
+            '<li><strong>Premium delivery — $6.99</strong> (prices as of 30 December 2026) for a typical single item. A faster service than Standard, with tracking included.</li>'
+            '<li><strong>Express delivery — $18.99</strong> (prices as of 30 December 2026) for a typical single item. The fastest option, with a <strong>guaranteed delivery date</strong> and tracking included. Express can’t be delivered to PO Box addresses.</li></ul>'
+            '<p><strong>Free shipping on orders of $150.00 or more</strong> (prices as of 30 December 2026).</p>'
+            '<p>The prices above (prices as of 30 December 2026) are the current US rates for a typical single item. Your exact shipping cost is calculated at checkout, based on the weight of your order, the delivery method you choose, and where it’s going — the figure shown at checkout is always the one you pay.</p>'
+            '<h2>Alaska, Hawaii, and Puerto Rico</h2>'
+            '<p>Standard shipping to Alaska, Hawaii, and Puerto Rico generally takes about <strong>5 mailing days</strong> after processing, and can take up to <strong>9 mailing days</strong>.</p>'
+            '<h2>International delivery</h2>'
+            '<p>Spreadshop ships internationally. International orders generally arrive within <strong>6 to 10 business days</strong> after processing. International delivery times are estimates and aren’t guaranteed — customs clearance can delay an order, and that delay isn’t reflected in the estimate.</p>'
+            '<p>Orders shipped outside the United States may be subject to <strong>customs or duty fees</strong>. Those fees are set by governments, are payable by the recipient, aren’t charged by Spreadshop or Urban Clothes Market, and can’t be refunded by us. The checkout and your confirmation email will flag where they may apply; for questions about a specific fee, your local customs office is the right contact.</p>'
+            '<h2>Tracking your order</h2>'
+            '<p>Every order ships with a tracking number. When your order ships, you’ll get a shipping notice by email with the tracking details, so you can follow your order on its way. If anything about your delivery looks wrong, email us at <a class="shoplink" href="mailto:'+CONTACT_EMAIL+'">'+CONTACT_EMAIL+'</a> with your order number, or contact Spreadshop’s service team through the links in your shipping email.</p>'
+            '<div class="actions">'+shop_home+ret_shop+'</div>'
+            '</section>')
+        self.page('/shipping/','Shipping and Delivery','Made-to-order shipping rates (prices as of 30 December 2026), processing times, tracking, and international delivery by Spreadshop.',self.heading('Shipping and Delivery')+ship)
+        privacy_body=('<section class="guidecopy trustpage">'
+            '<p class="lede">Urban Clothes Market is an online store. Every order is printed, shipped, exchanged and refunded by our fulfillment partner <strong>Spreadshop</strong>, through the shop at '+buy(SPREADSHOP+'/','urbanclothesmarket.myspreadshop.com','shoplink')+'.</p>'
+            '<p>For anything about an order — what data is collected when you order, how it is used, and the terms your purchase runs under — the documents that apply are Spreadshop’s own, served on the shop itself:</p>'
+            '<ul><li><strong>Privacy Policy</strong> — '+buy(SPREADSHOP_PRIVACY,'Spreadshop Privacy Policy','shoplink')+'</li>'
+            '<li><strong>Terms &amp; Conditions</strong> — '+buy(SPREADSHOP_TERMS,'Spreadshop Terms & Conditions','shoplink')+'</li>'
+            '<li><strong>Legal Info</strong> — '+buy(SPREADSHOP_IMPRINT,'Spreadshop Legal Info (Imprint)','shoplink')+'</li></ul>'
+            '<p>If you email us at <a class="shoplink" href="mailto:'+CONTACT_EMAIL+'">'+CONTACT_EMAIL+'</a>, we only use your message and address to answer you.</p>'
+            '<h2>Browsing and external links</h2>'
+            '<p>This catalog site uses Google Analytics to measure visits and outbound clicks, embeds YouTube videos using YouTube’s privacy-enhanced player, and links to Amazon for books by Jason Coleman. Payment information and shipping addresses are always entered on the seller’s website.</p>'
+            '</section>')
+        self.page('/privacy-terms/','Privacy and Terms','Spreadshop Privacy Policy and Terms & Conditions governing Urban Clothes Market orders, plus email and browsing privacy.',self.heading('Privacy and Terms')+privacy_body)
+        self.page('/privacy/','Privacy and Terms','Spreadshop Privacy Policy and Terms & Conditions governing Urban Clothes Market orders, plus email and browsing privacy.',self.heading('Privacy and Terms')+privacy_body,canonical=self.host+'/privacy-terms/',index=False)
     def build_video(self):
         groups=[('','Videos and Shorts',self.archive),('videos','Videos',[v for v in self.archive if v['kind']=='videos']),('shorts','YouTube Shorts',[v for v in self.archive if v['kind']=='shorts']),('streams','Livestreams',[v for v in self.archive if v['kind']=='streams'])]
         chips='<nav class="filters" aria-label="Video formats">'+''.join(self.link('/watch/'+(k+'/' if k else ''),t,'pill') for k,t,vs in groups if vs)+'</nav>'
